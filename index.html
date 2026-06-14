@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Dashboard</title>
+<meta name="theme-color" content="#0B0D10">
+<link rel="manifest" id="manifest-link">
+<style>
+  :root{
+    --bg:#0B0D10;
+    --surface:#15181D;
+    --surface-2:#1C2026;
+    --border:#262B33;
+    --text:#EDEFF2;
+    --text-dim:#8B9099;
+    --text-faint:#5A5F68;
+    --accent:#5EE6C2;
+    --accent-2:#7C9CFF;
+    --warn:#FFB454;
+    --danger:#FF6B6B;
+    --good:#5EE6C2;
+    --radius:16px;
+    --radius-sm:10px;
+    --font-display:'Space Grotesk', -apple-system, sans-serif;
+    --font-body:-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    --font-mono:'JetBrains Mono', 'SF Mono', monospace;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+
+  html{
+    background:var(--bg);
+  }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding-bottom:calc(72px + env(safe-area-inset-bottom));
+    padding-top:env(safe-area-inset-top);
+  }
+
+  /* Fonts via system fallback - Space Grotesk approximation using letter-spacing on a system font */
+  .font-display{
+    font-family:var(--font-display), -apple-system, sans-serif;
+    letter-spacing:-0.02em;
+  }
+
+  /* ===== Layout ===== */
+  .app{
+    max-width:560px;
+    margin:0 auto;
+    min-height:100vh;
+  }
+
+  .page{
+    padding:20px 16px 12px;
+    display:none;
+    animation:fadeIn .25s ease;
+  }
+  .page.active{display:block;}
+
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(6px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  .page-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:18px;
+  }
+
+  .page-title{
+    font-family:var(--font-display), sans-serif;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-0.02em;
+  }
+
+  .page-subtitle{
+    color:var(--text-dim);
+    font-size:13px;
+    margin-top:4px;
+  }
+
+  /* ===== Cards ===== */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:12px;
+  }
+
+  .card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+  }
+
+  .card-title{
+    font-size:14px;
+    font-weight:600;
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .card-icon{
+    width:28px; height:28px;
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+  }
+
+  .card-link{
+    font-size:12px;
+    color:var(--text-dim);
+    display:flex;
+    align-items:center;
+    gap:2px;
+    cursor:pointer;
+    border:none;
+    background:none;
+    font-family:inherit;
+    padding:4px;
+  }
+
+  .stat-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:12px;
+  }
+
+  .stat{
+    flex:1;
+    background:var(--surface-2);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+  }
+
+  .stat-value{
+    font-family:var(--font-display), sans-serif;
+    font-size:20px;
+    font-weight:700;
+    line-height:1.1;
+  }
+
+  .stat-label{
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:2px;
+  }
+
+  .stat-value.up{color:var(--good);}
+  .stat-value.down{color:var(--danger);}
+
+  /* ===== Bottom Nav ===== */
+  .bottom-nav{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    background:rgba(21,24,29,0.92);
+    backdrop-filter:blur(20px);
+    border-top:1px solid var(--border);
+    display:flex;
+    justify-content:space-around;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    z-index:100;
+    max-width:560px;
+    margin:0 auto;
+  }
+
+  .nav-item{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    color:var(--text-faint);
+    font-size:10px;
+    background:none;
+    border:none;
+    font-family:inherit;
+    padding:4px 8px;
+    cursor:pointer;
+    flex:1;
+    transition:color .15s ease;
+  }
+
+  .nav-item.active{color:var(--accent);}
+  .nav-item svg{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8;}
+
+  /* ===== Buttons ===== */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    background:var(--accent);
+    color:#06140F;
+    border:none;
+    border-radius:var(--radius-sm);
+    padding:12px 18px;
+    font-size:14px;
+    font-weight:600;
+    font-family:inherit;
+    cursor:pointer;
+    width:100%;
+    transition:opacity .15s ease, transform .1s ease;
+  }
+  .btn:active{transform:scale(0.98); opacity:0.85;}
+
+  .btn-secondary{
+    background:var(--surface-2);
+    color:var(--text);
+    border:1px solid var(--border);
+  }
+
+  .btn-danger{
+    background:rgba(255,107,107,0.12);
+    color:var(--danger);
+    border:1px solid rgba(255,107,107,0.25);
+  }
+
+  .btn-sm{
+    width:auto;
+    padding:8px 14px;
+    font-size:13px;
+  }
+
+  .fab{
+    position:fixed;
+    bottom:calc(86px + env(safe-area-inset-bottom));
+    right:calc((100vw - min(560px, 100vw))/2 + 16px);
+    width:54px; height:54px;
+    border-radius:50%;
+    background:var(--accent);
+    color:#06140F;
+    border:none;
+    font-size:26px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 24px rgba(94,230,194,0.35);
+    cursor:pointer;
+    z-index:90;
+    transition:transform .15s ease;
+  }
+  .fab:active{transform:scale(0.92);}
+
+  /* ===== Forms ===== */
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:6px;
+    font-weight:500;
+  }
+  .field input, .field select, .field textarea{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:12px 14px;
+    color:var(--text);
+    font-size:15px;
+    font-family:inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  .field textarea{resize:vertical; min-height:60px;}
+
+  .field-row{
+    display:flex;
+    gap:10px;
+  }
+  .field-row .field{flex:1;}
+
+  /* ===== Modal / Sheet ===== */
+  .sheet-overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.5);
+    z-index:200;
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+  }
+  .sheet-overlay.active{display:flex; animation:fadeIn .2s ease;}
+
+  .sheet{
+    background:var(--surface);
+    border-radius:20px 20px 0 0;
+    width:100%;
+    max-width:560px;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:8px 18px calc(24px + env(safe-area-inset-bottom));
+    animation:slideUp .25s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(40px);} to{transform:translateY(0);}}
+
+  .sheet-handle{
+    width:36px; height:4px;
+    background:var(--border);
+    border-radius:2px;
+    margin:10px auto 16px;
+  }
+
+  .sheet-title{
+    font-family:var(--font-display), sans-serif;
+    font-size:20px;
+    font-weight:700;
+    margin-bottom:16px;
+  }
+
+  /* ===== Segmented control ===== */
+  .segmented{
+    display:flex;
+    background:var(--surface-2);
+    border-radius:var(--radius-sm);
+    padding:3px;
+    margin-bottom:14px;
+    border:1px solid var(--border);
+  }
+  .segmented button{
+    flex:1;
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    font-family:inherit;
+    font-size:12px;
+    font-weight:600;
+    padding:8px 4px;
+    border-radius:7px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .segmented button.active{
+    background:var(--surface);
+    color:var(--text);
+  }
+
+  /* ===== List items ===== */
+  .list-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .list-item:last-child{border-bottom:none;}
+
+  .list-item-main{flex:1; min-width:0;}
+  .list-item-title{font-size:14px; font-weight:500;}
+  .list-item-sub{font-size:12px; color:var(--text-dim); margin-top:2px;}
+  .list-item-value{font-family:var(--font-mono), monospace; font-size:14px; font-weight:600; text-align:right; white-space:nowrap;}
+
+  /* ===== Empty state ===== */
+  .empty{
+    text-align:center;
+    padding:32px 16px;
+    color:var(--text-dim);
+    font-size:13px;
+  }
+  .empty-icon{font-size:32px; margin-bottom:8px; opacity:0.5;}
+
+  /* ===== Charts ===== */
+  .chart-wrap{
+    width:100%;
+    height:140px;
+    position:relative;
+  }
+  .chart-wrap svg{width:100%; height:100%;}
+
+  /* ===== Misc ===== */
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    padding:3px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:600;
+    background:var(--surface-2);
+    color:var(--text-dim);
+  }
+  .pill.accent{background:rgba(94,230,194,0.12); color:var(--accent);}
+  .pill.warn{background:rgba(255,180,84,0.12); color:var(--warn);}
+  .pill.danger{background:rgba(255,107,107,0.12); color:var(--danger);}
+
+  .insight{
+    display:flex;
+    gap:10px;
+    padding:12px;
+    background:var(--surface-2);
+    border-radius:var(--radius-sm);
+    margin-bottom:8px;
+    font-size:13px;
+    line-height:1.4;
+  }
+  .insight-icon{font-size:18px; flex-shrink:0;}
+
+  .progress-bar{
+    height:6px;
+    background:var(--surface-2);
+    border-radius:4px;
+    overflow:hidden;
+    margin-top:8px;
+  }
+  .progress-bar-fill{
+    height:100%;
+    background:var(--accent);
+    border-radius:4px;
+    transition:width .4s ease;
+  }
+
+  .swipe-actions{display:flex; gap:6px;}
+  .icon-btn{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text-dim);
+    width:30px; height:30px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:13px;
+    flex-shrink:0;
+  }
+
+  .draggable-item{
+    transition: transform .15s ease;
+    touch-action: pan-y;
+  }
+  .draggable-item.dragging{
+    transition: none;
+    opacity:0.85;
+    background:var(--surface-2);
+    border-radius:var(--radius-sm);
+    box-shadow:0 8px 20px rgba(0,0,0,0.4);
+  }
+  .drag-placeholder{
+    background:var(--surface-2);
+    border-radius:var(--radius-sm);
+    border:1px dashed var(--border);
+    margin:2px 0;
+  }
+  .drag-handle{
+    cursor:grab;
+    color:var(--text-faint);
+    font-size:16px;
+    padding:4px 6px 4px 0;
+    flex-shrink:0;
+    touch-action:none;
+  }
+  .list-item-edit-row{
+    display:flex;
+    align-items:center;
+    gap:4px;
+  }
+
+  ::-webkit-scrollbar{display:none;}
+
+  /* Toast */
+  .toast{
+    position:fixed;
+    bottom:calc(88px + env(safe-area-inset-bottom));
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:10px 18px;
+    border-radius:30px;
+    font-size:13px;
+    z-index:300;
+    opacity:0;
+    transition:all .25s ease;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <div class="page active" id="page-dashboard"></div>
+
+  <!-- ===================== FITNESS ===================== -->
+  <div class="page" id="page-fitness"></div>
+
+  <!-- ===================== KOERPER ===================== -->
+  <div class="page" id="page-body"></div>
+
+  <!-- ===================== FINANZEN ===================== -->
+  <div class="page" id="page-finance"></div>
+
+  <!-- ===================== REISEN ===================== -->
+  <div class="page" id="page-travel"></div>
+
+  <!-- ===================== KI COACH ===================== -->
+  <div class="page" id="page-coach"></div>
+
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="nav-item active" data-page="dashboard">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" data-page="fitness">
+    <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M4 9l3-3 3 3M14 19l3-3 3 3M2 11l4-4M18 7l4 4M11 2l-4 4M13 22l4-4"/></svg>
+    Fitness
+  </button>
+  <button class="nav-item" data-page="body">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    Körper
+  </button>
+  <button class="nav-item" data-page="finance">
+    <svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+    Finanzen
+  </button>
+  <button class="nav-item" data-page="travel">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18 14 14 0 010-18z"/></svg>
+    Reisen
+  </button>
+  <button class="nav-item" data-page="coach">
+    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 015 5v1a5 5 0 01-10 0V7a5 5 0 015-5z"/><path d="M5 21v-2a7 7 0 0114 0v2"/></svg>
+    Coach
+  </button>
+</nav>
+
+<!-- Generic Sheet -->
+<div class="sheet-overlay" id="sheet-overlay">
+  <div class="sheet" id="sheet-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<button class="fab" id="fab" style="display:none">+</button>
+
+
+<script>
+/* ============================================================
+   LIFE DASHBOARD - CORE APP
+   ============================================================ */
+
+// ---------- IndexedDB Setup ----------
+const DB_NAME = 'lifeDashboardDB';
+const DB_VERSION = 1;
+let db = null;
+
+const STORES = [
+  'workouts',      // {id, date, type, duration, notes, exercises:[{name,sets:[{weight,reps}]}]}
+  'bodyEntries',    // {id, date, weight, note}
+  'transactions',   // {id, date, type:'income'|'expense', category, amount, note}
+  'travelEntries',  // {id, country, city, budget, actualCost, date, note}
+  'goals',          // {id, title, description, targetValue, unit, currentValue, deadline, priority, category, createdAt}
+  'settings'        // {id, key, value} - for AI config etc
+];
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const _db = e.target.result;
+      STORES.forEach(store => {
+        if (!_db.objectStoreNames.contains(store)) {
+          _db.createObjectStore(store, { keyPath: 'id' });
+        }
+      });
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e);
+  });
+}
+
+function genId(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function dbAdd(store, obj){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(obj);
+    tx.oncomplete = () => resolve(obj);
+    tx.onerror = (e) => reject(e);
+  });
+}
+
+function dbDelete(store, id){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e);
+  });
+}
+
+function dbGetAll(store){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = (e) => reject(e);
+  });
+}
+
+function dbGet(store, id){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e);
+  });
+}
+
+// ---------- Global App State ----------
+const App = {
+  data: {
+    workouts: [],
+    bodyEntries: [],
+    transactions: [],
+    travelEntries: [],
+    goals: [],
+    settings: []
+  },
+  currentPage: 'dashboard'
+};
+
+async function loadAllData(){
+  for (const store of STORES){
+    App.data[store] = await dbGetAll(store);
+  }
+}
+
+// ---------- Helpers ----------
+function fmtDate(d){
+  const date = new Date(d);
+  return date.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+}
+function fmtDateShort(d){
+  const date = new Date(d);
+  return date.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'});
+}
+function todayISO(){
+  return new Date().toISOString().slice(0,10);
+}
+function fmtNum(n, decimals=1){
+  if (n === null || n === undefined || isNaN(n)) return '–';
+  return n.toLocaleString('de-DE', {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+}
+function fmtCurrency(n){
+  if (n === null || n === undefined || isNaN(n)) return '–';
+  return n.toLocaleString('de-DE', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+}
+function fmtCurrencyDec(n){
+  if (n === null || n === undefined || isNaN(n)) return '–';
+  return n.toLocaleString('de-DE', {style:'currency', currency:'EUR'});
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function openSheet(html){
+  document.getElementById('sheet-content').innerHTML = html;
+  document.getElementById('sheet-overlay').classList.add('active');
+}
+function closeSheet(){
+  document.getElementById('sheet-overlay').classList.remove('active');
+}
+document.getElementById('sheet-overlay').addEventListener('click', (e) => {
+  if (e.target.id === 'sheet-overlay') closeSheet();
+});
+
+// ---------- Date range filtering ----------
+function isWithinDays(dateStr, days){
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diff = (now - d) / (1000*60*60*24);
+  return diff >= 0 && diff <= days;
+}
+function isInRange(dateStr, range){
+  // range: 'week' | 'month' | 'year' | 'all'
+  if (range === 'all') return true;
+  const days = range === 'week' ? 7 : range === 'month' ? 30 : 365;
+  return isWithinDays(dateStr, days);
+}
+
+// ---------- Simple SVG Line Chart ----------
+function renderLineChart(points, opts = {}){
+  // points: [{x: label/date, y: value}]
+  const width = opts.width || 320;
+  const height = opts.height || 140;
+  const padding = {top: 14, right: 10, bottom: 18, left: 10};
+  const color = opts.color || 'var(--accent)';
+
+  if (!points || points.length === 0){
+    return `<div class="empty"><div class="empty-icon">📈</div>Noch keine Daten</div>`;
+  }
+  if (points.length === 1){
+    points = [points[0], points[0]];
+  }
+
+  const values = points.map(p => p.y);
+  let minV = Math.min(...values);
+  let maxV = Math.max(...values);
+  if (minV === maxV){ minV -= 1; maxV += 1; }
+  const rangeV = maxV - minV;
+
+  const innerW = width - padding.left - padding.right;
+  const innerH = height - padding.top - padding.bottom;
+
+  const stepX = innerW / (points.length - 1);
+
+  const coords = points.map((p, i) => {
+    const x = padding.left + i * stepX;
+    const y = padding.top + innerH - ((p.y - minV) / rangeV) * innerH;
+    return [x, y];
+  });
+
+  let path = `M ${coords[0][0]} ${coords[0][1]}`;
+  for (let i=1; i<coords.length; i++){
+    path += ` L ${coords[i][0]} ${coords[i][1]}`;
+  }
+
+  let areaPath = path + ` L ${coords[coords.length-1][0]} ${height-padding.bottom} L ${coords[0][0]} ${height-padding.bottom} Z`;
+
+  const gradId = 'grad' + Math.random().toString(36).slice(2,8);
+
+  const firstLabel = opts.labels ? opts.labels[0] : '';
+  const lastLabel = opts.labels ? opts.labels[opts.labels.length-1] : '';
+
+  return `
+    <div class="chart-wrap">
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#${gradId})" stroke="none"/>
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        ${coords.length <= 14 ? coords.map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="${color}"/>`).join('') : ''}
+        ${opts.labels ? `
+          <text x="${padding.left}" y="${height-4}" font-size="9" fill="var(--text-faint)" font-family="var(--font-mono)">${firstLabel}</text>
+          <text x="${width-padding.right}" y="${height-4}" font-size="9" fill="var(--text-faint)" font-family="var(--font-mono)" text-anchor="end">${lastLabel}</text>
+        ` : ''}
+      </svg>
+    </div>
+  `;
+}
+
+// ---------- Navigation ----------
+function navigateTo(page){
+  App.currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+  renderPage(page);
+  updateFab(page);
+  window.scrollTo(0,0);
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigateTo(item.dataset.page));
+});
+
+function renderPage(page){
+  switch(page){
+    case 'dashboard': renderDashboard(); break;
+    case 'fitness': renderFitness(); break;
+    case 'body': renderBody(); break;
+    case 'finance': renderFinance(); break;
+    case 'travel': renderTravel(); break;
+    case 'coach': renderCoach(); break;
+  }
+}
+
+/* ============================================================
+   AI COACH MODULE (Hybrid: local rule-based + optional external AI)
+   ============================================================ */
+let coachTab = 'overview'; // overview | goals | chat | settings
+
+function getSettingValue(key, fallback=null){
+  const s = App.data.settings.find(x => x.id === key);
+  return s ? s.value : fallback;
+}
+async function setSettingValue(key, value){
+  const obj = {id:key, value};
+  await dbAdd('settings', obj);
+  const idx = App.data.settings.findIndex(s=>s.id===key);
+  if (idx>=0) App.data.settings[idx]=obj; else App.data.settings.push(obj);
+}
+
+/* ---------- ANALYSIS ENGINE ---------- */
+function computeAnalysis(){
+  const workouts = App.data.workouts;
+  const bodyEntries = [...App.data.bodyEntries].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const transactions = App.data.transactions;
+  const goals = App.data.goals;
+
+  const insights = [];
+  const tasks = [];
+
+  // --- Fitness analysis ---
+  const trainingsThisWeek = workouts.filter(w => isInRange(w.date,'week') && w.type !== 'Rest Day').length;
+  const trainingsLastWeek = workouts.filter(w => {
+    const d = new Date(w.date);
+    const now = new Date();
+    const diff = (now-d)/(1000*60*60*24);
+    return diff > 7 && diff <= 14 && w.type !== 'Rest Day';
+  }).length;
+
+  if (trainingsThisWeek === 0){
+    insights.push({icon:'⚠️', type:'warn', text:'Diese Woche wurde noch kein Training absolviert. Ein Trainingsdefizit kann den Muskelaufbau verzögern.'});
+    tasks.push({priority:1, text:'Training absolvieren', icon:'💪'});
+  } else if (trainingsThisWeek < trainingsLastWeek){
+    insights.push({icon:'📉', type:'warn', text:`Weniger Training als letzte Woche (${trainingsThisWeek} vs ${trainingsLastWeek}). Muskelaufbau könnte gefährdet sein, wenn dieser Trend anhält.`});
+  } else if (trainingsThisWeek >= trainingsLastWeek && trainingsLastWeek > 0){
+    insights.push({icon:'✅', type:'good', text:`Gutes Trainingspensum: ${trainingsThisWeek} Trainings diese Woche (letzte Woche: ${trainingsLastWeek}).`});
+  }
+
+  // --- Body weight analysis ---
+  const today = todayISO();
+  const hasWeightToday = bodyEntries.some(e => e.date === today);
+  if (!hasWeightToday){
+    tasks.push({priority:2, text:'Gewicht eintragen', icon:'⚖️'});
+  }
+
+  // weight stagnation check (last 14 days)
+  const recentWeights = bodyEntries.filter(e => isInRange(e.date, 'month'));
+  if (recentWeights.length >= 4){
+    const first = recentWeights[0].weight;
+    const last = recentWeights[recentWeights.length-1].weight;
+    const delta = last - first;
+    if (Math.abs(delta) < 0.3){
+      insights.push({icon:'⏸️', type:'warn', text:'Dein Gewicht stagniert seit ca. 30 Tagen. Falls das nicht dein Ziel ist, könnte eine Anpassung von Training oder Ernährung helfen.'});
+    }
+  }
+
+  // --- Finance analysis ---
+  const monthTx = transactions.filter(t => isInRange(t.date,'month'));
+  const monthIncome = monthTx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const monthExpense = monthTx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const monthProfit = monthIncome - monthExpense;
+
+  if (monthProfit < 0){
+    insights.push({icon:'🔴', type:'danger', text:`Diesen Monat sind die Ausgaben (${fmtCurrency(monthExpense)}) höher als die Einnahmen (${fmtCurrency(monthIncome)}). Ein Sparziel könnte gefährdet sein.`});
+  } else if (monthIncome > 0 && monthProfit/monthIncome < 0.1){
+    insights.push({icon:'💡', type:'warn', text:`Sparquote diesen Monat liegt bei nur ${fmtNum(monthProfit/monthIncome*100,1)}%. Höhere Ausgaben könnten ein Sparziel verzögern.`});
+  }
+
+  const hasFinanceEntryToday = transactions.some(t => t.date === today);
+  if (!hasFinanceEntryToday && monthTx.length > 0){
+    tasks.push({priority:3, text:'Finanzen aktualisieren', icon:'💰'});
+  }
+
+  // --- Goal analysis ---
+  goals.forEach(g => {
+    const progress = computeGoalProgress(g);
+    if (progress === null) return;
+
+    if (progress.status === 'behind'){
+      insights.push({icon:'🐢', type:'warn', text:`Ziel "${g.title}" liegt hinter dem Plan (${fmtNum(progress.percent,0)}% erreicht, erwartet wären ${fmtNum(progress.expectedPercent,0)}%).`});
+    } else if (progress.status === 'on_track'){
+      insights.push({icon:'🎯', type:'good', text:`Ziel "${g.title}" liegt im Plan (${fmtNum(progress.percent,0)}% erreicht).`});
+    } else if (progress.status === 'achieved'){
+      insights.push({icon:'🏆', type:'good', text:`Ziel "${g.title}" wurde erreicht! 🎉`});
+    } else if (progress.status === 'overdue'){
+      insights.push({icon:'⏰', type:'danger', text:`Ziel "${g.title}" hat die Deadline überschritten und wurde nicht vollständig erreicht (${fmtNum(progress.percent,0)}%).`});
+    }
+  });
+
+  // ensure at least 3 tasks - fill with goal-related tasks
+  if (tasks.length < 3){
+    const highPrioGoals = goals.filter(g => g.priority === 'high' || g.priority === 'hoch');
+    highPrioGoals.forEach(g => {
+      if (tasks.length < 3){
+        tasks.push({priority: tasks.length+1, text: `An Ziel "${g.title}" arbeiten`, icon:'🎯'});
+      }
+    });
+  }
+  if (tasks.length < 3){
+    tasks.push({priority: tasks.length+1, text: 'Reflektiere über deine Woche', icon:'🧠'});
+  }
+  if (tasks.length < 3){
+    tasks.push({priority: tasks.length+1, text: 'Plane deine nächste Trainingseinheit', icon:'📅'});
+  }
+
+  return {insights, tasks: tasks.slice(0,3)};
+}
+
+function computeGoalProgress(g){
+  const target = parseFloat(g.targetValue);
+  const current = parseFloat(g.currentValue) || 0;
+  if (isNaN(target) || target === 0) return null;
+
+  const percent = Math.min(100, Math.max(0, (current/target)*100));
+
+  if (current >= target){
+    return {percent: 100, status: 'achieved', expectedPercent: 100};
+  }
+
+  if (!g.deadline) {
+    return {percent, status: percent >= 90 ? 'on_track' : percent > 0 ? 'behind' : 'behind', expectedPercent: null};
+  }
+
+  const created = new Date(g.createdAt || Date.now());
+  const deadline = new Date(g.deadline);
+  const now = new Date();
+  const totalDuration = deadline - created;
+  const elapsed = now - created;
+
+  if (now > deadline){
+    return {percent, status: current >= target ? 'achieved' : 'overdue', expectedPercent: 100};
+  }
+
+  const expectedPercent = totalDuration > 0 ? Math.min(100, (elapsed/totalDuration)*100) : 0;
+
+  let status;
+  if (percent >= expectedPercent - 5) status = 'on_track';
+  else status = 'behind';
+
+  return {percent, expectedPercent, status};
+}
+
+function forecastGoalDate(g){
+  // estimate based on linear progress rate using related data
+  const target = parseFloat(g.targetValue);
+  const current = parseFloat(g.currentValue) || 0;
+  if (isNaN(target) || target === 0 || current <= 0) return null;
+  if (!g.createdAt) return null;
+
+  const created = new Date(g.createdAt);
+  const now = new Date();
+  const daysPassed = (now-created)/(1000*60*60*24);
+  if (daysPassed <= 0) return null;
+
+  const rate = current/daysPassed; // progress per day
+  if (rate <= 0) return null;
+
+  const remaining = target - current;
+  if (remaining <= 0) return null;
+
+  const daysNeeded = remaining/rate;
+  const forecastDate = new Date(now.getTime() + daysNeeded*24*60*60*1000);
+  return forecastDate;
+}
+
+/* ---------- WEEKLY REPORT ---------- */
+function generateWeeklyReport(){
+  const workoutsThisWeek = App.data.workouts.filter(w=>isInRange(w.date,'week')&&w.type!=='Rest Day').length;
+  const workoutsLastWeek = App.data.workouts.filter(w=>{
+    const diff=(new Date()-new Date(w.date))/(1000*60*60*24);
+    return diff>7 && diff<=14 && w.type!=='Rest Day';
+  }).length;
+
+  const bodyEntries = [...App.data.bodyEntries].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const weekEntries = bodyEntries.filter(e=>isInRange(e.date,'week'));
+  const weightChange = weekEntries.length>=2 ? weekEntries[weekEntries.length-1].weight - weekEntries[0].weight : null;
+
+  const weekTx = App.data.transactions.filter(t=>isInRange(t.date,'week'));
+  const weekIncome = weekTx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const weekExpense = weekTx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+
+  const goals = App.data.goals;
+  const progresses = goals.map(g=>({goal:g, progress: computeGoalProgress(g)})).filter(x=>x.progress);
+
+  const progressItems = [];
+  const setbackItems = [];
+
+  if (workoutsThisWeek > workoutsLastWeek){
+    progressItems.push(`Trainingshäufigkeit gesteigert: ${workoutsThisWeek} (vorher ${workoutsLastWeek})`);
+  } else if (workoutsThisWeek < workoutsLastWeek){
+    setbackItems.push(`Weniger Trainings als letzte Woche: ${workoutsThisWeek} (vorher ${workoutsLastWeek})`);
+  }
+
+  if (weightChange !== null){
+    if (weightChange < 0) progressItems.push(`Gewicht reduziert um ${fmtNum(Math.abs(weightChange))} kg`);
+    else if (weightChange > 0) setbackItems.push(`Gewicht erhöht um ${fmtNum(weightChange)} kg`);
+  }
+
+  if (weekIncome - weekExpense > 0){
+    progressItems.push(`Positiver Saldo diese Woche: ${fmtCurrency(weekIncome-weekExpense)}`);
+  } else if (weekTx.length > 0){
+    setbackItems.push(`Negativer Saldo diese Woche: ${fmtCurrency(weekIncome-weekExpense)}`);
+  }
+
+  progresses.forEach(({goal,progress}) => {
+    if (progress.status === 'on_track' || progress.status === 'achieved'){
+      progressItems.push(`Ziel "${goal.title}": ${fmtNum(progress.percent,0)}% erreicht`);
+    } else {
+      setbackItems.push(`Ziel "${goal.title}": ${fmtNum(progress.percent,0)}% erreicht, hinter Plan`);
+    }
+  });
+
+  const recommendations = [];
+  if (workoutsThisWeek === 0) recommendations.push('Plane mindestens 2-3 Trainingseinheiten für nächste Woche.');
+  if (weekExpense > weekIncome && weekTx.length > 0) recommendations.push('Überprüfe deine Ausgabenkategorien, um Einsparpotenzial zu finden.');
+  if (progresses.some(p=>p.progress.status==='behind')) recommendations.push('Fokussiere dich auf Ziele, die hinter dem Plan liegen.');
+  if (recommendations.length === 0) recommendations.push('Weiter so! Halte dein aktuelles Tempo.');
+
+  return {progressItems, setbackItems, goalStatus: progresses, recommendations};
+}
+
+/* ---------- LOCAL CHAT ---------- */
+function answerLocalQuestion(question){
+  const q = question.toLowerCase();
+
+  // Goal distance questions
+  if (q.includes('ziel') && (q.includes('weit') || q.includes('entfernt') || q.includes('fortschritt'))){
+    if (App.data.goals.length === 0) return 'Du hast noch keine Ziele angelegt. Lege ein Ziel im Tab "Ziele" an, um Fortschritte zu verfolgen.';
+    return App.data.goals.map(g => {
+      const p = computeGoalProgress(g);
+      if (!p) return `${g.title}: keine Berechnung möglich.`;
+      const remaining = parseFloat(g.targetValue) - parseFloat(g.currentValue || 0);
+      return `"${g.title}": ${fmtNum(p.percent,0)}% erreicht (${g.currentValue || 0} / ${g.targetValue} ${g.unit||''}). Noch ${fmtNum(remaining)} ${g.unit||''} bis zum Ziel.`;
+    }).join('\n');
+  }
+
+  // training frequency
+  if (q.includes('trainier') || q.includes('training')){
+    const week = App.data.workouts.filter(w=>isInRange(w.date,'week')&&w.type!=='Rest Day').length;
+    const month = App.data.workouts.filter(w=>isInRange(w.date,'month')&&w.type!=='Rest Day').length;
+    const total = App.data.workouts.filter(w=>w.type!=='Rest Day').length;
+    return `Du hast diese Woche ${week}x trainiert, diesen Monat ${month}x und insgesamt ${total} Trainings erfasst.`;
+  }
+
+  // weight forecast
+  if ((q.includes('zielgewicht') || q.includes('gewicht')) && (q.includes('wann') || q.includes('erreich'))){
+    const weightGoal = App.data.goals.find(g => (g.category==='body' || g.title.toLowerCase().includes('gewicht')));
+    if (!weightGoal) return 'Du hast noch kein Gewichtsziel angelegt. Lege eines im Tab "Ziele" an (Kategorie: Körper).';
+    const forecast = forecastGoalDate(weightGoal);
+    if (!forecast) return 'Es liegen noch nicht genug Daten vor, um eine Prognose zu berechnen.';
+    return `Bei deinem aktuellen Tempo erreichst du dein Ziel "${weightGoal.title}" voraussichtlich am ${fmtDate(forecast)}.`;
+  }
+
+  // current weight
+  if (q.includes('gewicht') && (q.includes('aktuell') || q.includes('wieviel') || q.includes('wie viel'))){
+    const entries = [...App.data.bodyEntries].sort((a,b)=>new Date(a.date)-new Date(b.date));
+    if (!entries.length) return 'Du hast noch kein Gewicht eingetragen.';
+    return `Dein aktuelles Gewicht ist ${fmtNum(entries[entries.length-1].weight)} kg (Stand ${fmtDate(entries[entries.length-1].date)}).`;
+  }
+
+  // finance balance
+  if (q.includes('finanz') || q.includes('geld') || q.includes('sparen') || q.includes('ausgegeben') || q.includes('einnahmen')){
+    const month = App.data.transactions.filter(t=>isInRange(t.date,'month'));
+    const inc = month.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const exp = month.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    return `Diesen Monat: Einnahmen ${fmtCurrency(inc)}, Ausgaben ${fmtCurrency(exp)}, Saldo ${fmtCurrency(inc-exp)}.`;
+  }
+
+  // PR / max weight
+  if (q.includes('pr') || q.includes('rekord') || q.includes('maximal')){
+    const exerciseNames = new Set();
+    App.data.workouts.forEach(w => (w.exercises||[]).forEach(ex=>exerciseNames.add(ex.name)));
+    if (exerciseNames.size === 0) return 'Du hast noch keine Übungen erfasst.';
+    const prs = [...exerciseNames].map(name => {
+      let max = 0;
+      App.data.workouts.forEach(w => (w.exercises||[]).forEach(ex => {
+        if (ex.name===name) (ex.sets||[]).forEach(s => { if (s.weight>max) max=s.weight; });
+      }));
+      return `${name}: ${fmtNum(max)} kg`;
+    });
+    return 'Deine persönlichen Rekorde:\n' + prs.join('\n');
+  }
+
+  // travel
+  if (q.includes('reise') || q.includes('land') || q.includes('länder') || q.includes('stadt')){
+    const countries = new Set(App.data.travelEntries.map(t=>t.country)).size;
+    const cities = new Set(App.data.travelEntries.map(t=>t.city)).size;
+    return `Du hast bisher ${countries} Länder und ${cities} Städte besucht.`;
+  }
+
+  return 'Das kann ich mit den lokalen Daten nicht eindeutig beantworten. Versuche Fragen zu Training, Gewicht, Finanzen, Zielen oder Reisen. Wenn eine externe KI verbunden ist, kann sie ggf. detaillierter antworten.';
+}
+
+/* ---------- RENDER ---------- */
+function renderCoach(){
+  const el = document.getElementById('page-coach');
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">KI Coach</div>
+        <div class="page-subtitle">Hybrid-Analyse & Chat</div>
+      </div>
+    </div>
+
+    <div class="segmented" id="coach-tab-seg">
+      <button class="${coachTab==='overview'?'active':''}" data-tab="overview">Übersicht</button>
+      <button class="${coachTab==='goals'?'active':''}" data-tab="goals">Ziele</button>
+      <button class="${coachTab==='chat'?'active':''}" data-tab="chat">Chat</button>
+      <button class="${coachTab==='settings'?'active':''}" data-tab="settings">KI</button>
+    </div>
+
+    <div id="coach-content"></div>
+  `;
+
+  document.querySelectorAll('#coach-tab-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      coachTab = btn.dataset.tab;
+      renderCoach();
+    });
+  });
+
+  const content = document.getElementById('coach-content');
+  if (coachTab === 'overview') renderCoachOverview(content);
+  else if (coachTab === 'goals') renderCoachGoals(content);
+  else if (coachTab === 'chat') renderCoachChat(content);
+  else if (coachTab === 'settings') renderCoachSettings(content);
+}
+
+function renderCoachOverview(el){
+  const {insights, tasks} = computeAnalysis();
+  const report = generateWeeklyReport();
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header"><div class="card-title">✅ Heutige Aufgaben</div></div>
+      ${tasks.map((t,i) => `
+        <div class="list-item">
+          <div class="list-item-main">
+            <div class="list-item-title">${i+1}. ${t.icon} ${t.text}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">🧠 Automatische Analyse</div></div>
+      ${insights.length === 0 ? `<div class="empty">Noch nicht genug Daten für Analysen. Erfasse Trainings, Gewicht, Finanzen oder Ziele.</div>` :
+        insights.map(i => `
+          <div class="insight">
+            <div class="insight-icon">${i.icon}</div>
+            <div>${i.text}</div>
+          </div>
+        `).join('')
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📅 Wöchentlicher Bericht</div></div>
+      <div style="font-size:13px;font-weight:600;color:var(--good);margin-bottom:6px">Fortschritte</div>
+      ${report.progressItems.length===0 ? `<div class="list-item-sub" style="margin-bottom:10px">Keine besonderen Fortschritte diese Woche.</div>` :
+        report.progressItems.map(p=>`<div class="insight" style="background:rgba(94,230,194,0.08)"><div class="insight-icon">↗️</div><div>${p}</div></div>`).join('')
+      }
+      <div style="font-size:13px;font-weight:600;color:var(--danger);margin:12px 0 6px">Rückschritte</div>
+      ${report.setbackItems.length===0 ? `<div class="list-item-sub" style="margin-bottom:10px">Keine Rückschritte erkannt.</div>` :
+        report.setbackItems.map(p=>`<div class="insight" style="background:rgba(255,107,107,0.08)"><div class="insight-icon">↘️</div><div>${p}</div></div>`).join('')
+      }
+      <div style="font-size:13px;font-weight:600;color:var(--accent-2);margin:12px 0 6px">Empfehlungen</div>
+      ${report.recommendations.map(r=>`<div class="insight" style="background:rgba(124,156,255,0.08)"><div class="insight-icon">💡</div><div>${r}</div></div>`).join('')}
+    </div>
+  `;
+}
+
+/* ---------- GOALS ---------- */
+const GOAL_CATEGORIES = {fitness:'💪 Fitness', body:'⚖️ Körper', finance:'💰 Finanzen', travel:'✈️ Reisen', other:'🎯 Sonstiges'};
+
+function renderCoachGoals(el){
+  const goals = applySortOrder('goals', [...App.data.goals].sort((a,b) => {
+    const prioOrder = {high:0,hoch:0,medium:1,mittel:1,low:2,niedrig:2};
+    return (prioOrder[a.priority]??1) - (prioOrder[b.priority]??1);
+  }));
+
+  el.innerHTML = `
+    <div class="card">
+      <button class="btn" onclick="openAddGoal()">+ Neues Ziel</button>
+    </div>
+    ${goals.length === 0 ? `<div class="card"><div class="empty"><div class="empty-icon">🎯</div>Noch keine Ziele angelegt</div></div>` :
+      `<div id="goals-list">` + goals.map(g => {
+        const progress = computeGoalProgress(g);
+        const forecast = forecastGoalDate(g);
+        const prioColor = {high:'danger',hoch:'danger',medium:'warn',mittel:'warn',low:'accent',niedrig:'accent'}[g.priority] || 'accent';
+        return `
+          <div class="card draggable-item" data-id="${g.id}">
+            <div class="card-header">
+              <div class="card-title"><span class="drag-handle" style="padding-left:0">⠿</span>${GOAL_CATEGORIES[g.category]||'🎯'} ${g.title}</div>
+              <span class="pill ${prioColor}">${g.priority||'mittel'}</span>
+            </div>
+            ${g.description ? `<div style="font-size:13px;color:var(--text-dim);margin-bottom:10px">${g.description}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+              <span>${fmtNum(g.currentValue||0)} / ${fmtNum(g.targetValue)} ${g.unit||''}</span>
+              <span style="font-weight:600">${progress ? fmtNum(progress.percent,0)+'%' : '–'}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-bar-fill" style="width:${progress?progress.percent:0}%; background:${progress&&progress.status==='behind'?'var(--warn)':progress&&progress.status==='overdue'?'var(--danger)':'var(--accent)'}"></div></div>
+            <div style="margin-top:10px;font-size:12px;color:var(--text-dim)">
+              ${g.deadline ? `Deadline: ${fmtDate(g.deadline)}` : 'Keine Deadline'}
+              ${progress && progress.expectedPercent !== null ? ` · Soll: ${fmtNum(progress.expectedPercent,0)}%` : ''}
+            </div>
+            ${forecast ? `<div style="font-size:12px;color:var(--accent-2);margin-top:4px">📈 Prognose: Ziel erreicht am ${fmtDate(forecast)}</div>` : ''}
+            ${progress && progress.status==='behind' ? `<div style="font-size:12px;color:var(--warn);margin-top:4px">⚠️ Hinter Plan – Abweichung: ${fmtNum(progress.expectedPercent-progress.percent,0)} Prozentpunkte</div>` : ''}
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openUpdateGoalProgress('${g.id}')">Fortschritt</button>
+              <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openEditGoal('${g.id}')">Bearbeiten</button>
+              <button class="icon-btn" onclick="deleteGoal('${g.id}')">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`
+    }
+  `;
+
+  enableDragReorder(document.getElementById('goals-list'), (newOrder) => reorderItems('goals', newOrder));
+}
+
+window.deleteGoal = async function(id){
+  if (!confirm('Ziel löschen?')) return;
+  await dbDelete('goals', id);
+  App.data.goals = App.data.goals.filter(g => g.id !== id);
+  renderCoach();
+};
+
+let editingGoalId = null;
+
+window.openAddGoal = function(){
+  editingGoalId = null;
+  openGoalSheet({title:'', description:'', category:'fitness', priority:'mittel', targetValue:'', unit:'', currentValue:0, deadline:''}, 'Neues Ziel', 'Ziel speichern');
+};
+
+window.openEditGoal = function(id){
+  const g = App.data.goals.find(x => x.id === id);
+  if (!g) return;
+  editingGoalId = id;
+  openGoalSheet(g, 'Ziel bearbeiten', 'Änderungen speichern');
+};
+
+function openGoalSheet(g, title, btnLabel){
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title font-display">${title}</div>
+    <div class="field">
+      <label>Titel</label>
+      <input type="text" id="g-title" placeholder="z.B. Zielgewicht erreichen" value="${g.title||''}">
+    </div>
+    <div class="field">
+      <label>Beschreibung</label>
+      <textarea id="g-desc" placeholder="Optional">${g.description||''}</textarea>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Kategorie</label>
+        <select id="g-category">
+          ${Object.entries(GOAL_CATEGORIES).map(([k,v])=>`<option value="${k}" ${g.category===k?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Priorität</label>
+        <select id="g-priority">
+          <option value="hoch" ${g.priority==='hoch'?'selected':''}>Hoch</option>
+          <option value="mittel" ${(!g.priority||g.priority==='mittel')?'selected':''}>Mittel</option>
+          <option value="niedrig" ${g.priority==='niedrig'?'selected':''}>Niedrig</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Zielwert</label>
+        <input type="number" step="0.01" id="g-target" placeholder="z.B. 75" value="${g.targetValue||''}">
+      </div>
+      <div class="field">
+        <label>Einheit</label>
+        <input type="text" id="g-unit" placeholder="z.B. kg, €, Trainings" value="${g.unit||''}">
+      </div>
+    </div>
+    <div class="field">
+      <label>Aktueller Wert</label>
+      <input type="number" step="0.01" id="g-current" placeholder="z.B. 0" value="${g.currentValue||0}">
+    </div>
+    <div class="field">
+      <label>Deadline</label>
+      <input type="date" id="g-deadline" value="${g.deadline||''}">
+    </div>
+    <button class="btn" onclick="saveGoal()">${btnLabel}</button>
+  `);
+}
+
+window.saveGoal = async function(){
+  const title = document.getElementById('g-title').value.trim();
+  const description = document.getElementById('g-desc').value.trim();
+  const category = document.getElementById('g-category').value;
+  const priority = document.getElementById('g-priority').value;
+  const targetValue = parseFloat(document.getElementById('g-target').value);
+  const unit = document.getElementById('g-unit').value.trim();
+  const currentValue = parseFloat(document.getElementById('g-current').value) || 0;
+  const deadline = document.getElementById('g-deadline').value;
+
+  if (!title || isNaN(targetValue)){ showToast('Bitte Titel und Zielwert angeben'); return; }
+
+  if (editingGoalId){
+    const existing = App.data.goals.find(x => x.id === editingGoalId);
+    const goal = {...existing, title, description, category, priority, targetValue, unit, currentValue, deadline};
+    await dbAdd('goals', goal);
+    const idx = App.data.goals.findIndex(x => x.id === editingGoalId);
+    App.data.goals[idx] = goal;
+    showToast('Ziel aktualisiert');
+  } else {
+    const goal = {id: genId(), title, description, category, priority, targetValue, unit, currentValue, deadline, createdAt: new Date().toISOString()};
+    await dbAdd('goals', goal);
+    App.data.goals.push(goal);
+    showToast('Ziel gespeichert');
+  }
+  editingGoalId = null;
+  closeSheet();
+  renderCoach();
+};
+
+window.openUpdateGoalProgress = function(id){
+  const g = App.data.goals.find(x=>x.id===id);
+  if (!g) return;
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title font-display">Fortschritt: ${g.title}</div>
+    <div class="field">
+      <label>Aktueller Wert (${g.unit||''})</label>
+      <input type="number" step="0.01" id="g-update-current" value="${g.currentValue||0}">
+    </div>
+    <button class="btn" onclick="saveGoalProgress('${id}')">Aktualisieren</button>
+  `);
+};
+
+window.saveGoalProgress = async function(id){
+  const g = App.data.goals.find(x=>x.id===id);
+  if (!g) return;
+  g.currentValue = parseFloat(document.getElementById('g-update-current').value) || 0;
+  await dbAdd('goals', g);
+  closeSheet();
+  renderCoach();
+  showToast('Fortschritt aktualisiert');
+};
+
+/* ---------- CHAT ---------- */
+let chatHistory = [];
+
+function renderCoachChat(el){
+  const apiKey = getSettingValue('ai_api_key');
+  const provider = getSettingValue('ai_provider', 'local');
+
+  el.innerHTML = `
+    <div class="card" style="display:flex;flex-direction:column;height:60vh">
+      <div id="chat-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:10px">
+        ${chatHistory.length === 0 ? `
+          <div class="insight"><div class="insight-icon">🤖</div><div>Hi! Frag mich z.B. "Wie weit bin ich von meinem Ziel entfernt?" oder "Wie oft habe ich trainiert?"
+          ${provider !== 'local' ? '<br><br>Externe KI ist aktiv – ich habe Zugriff auf alle deine App-Daten.' : '<br><br>Modus: Lokaler Coach (keine externe KI verbunden).'}</div></div>
+        ` : chatHistory.map(m => `
+          <div class="insight" style="background:${m.role==='user'?'var(--surface-2)':'rgba(94,230,194,0.08)'};align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:85%">
+            <div style="white-space:pre-wrap">${m.text}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input type="text" id="chat-input" placeholder="Frage stellen..." style="flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:14px;font-family:inherit">
+        <button class="btn btn-sm" style="width:auto" onclick="sendChatMessage()">→</button>
+      </div>
+    </div>
+  `;
+
+  const input = document.getElementById('chat-input');
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendChatMessage();
+  });
+
+  const msgEl = document.getElementById('chat-messages');
+  msgEl.scrollTop = msgEl.scrollHeight;
+}
+
+window.sendChatMessage = async function(){
+  const input = document.getElementById('chat-input');
+  const question = input.value.trim();
+  if (!question) return;
+  chatHistory.push({role:'user', text:question});
+  input.value = '';
+  renderCoachChat(document.getElementById('coach-content'));
+
+  const provider = getSettingValue('ai_provider', 'local');
+  let answer;
+
+  if (provider === 'local'){
+    answer = answerLocalQuestion(question);
+  } else {
+    try{
+      answer = await askExternalAI(question, provider);
+    } catch(e){
+      answer = `Fehler bei der externen KI: ${e.message}. Lokale Antwort:\n\n` + answerLocalQuestion(question);
+    }
+  }
+
+  chatHistory.push({role:'assistant', text:answer});
+  renderCoachChat(document.getElementById('coach-content'));
+};
+
+/* ---------- EXTERNAL AI INTEGRATION ---------- */
+async function askExternalAI(question, provider){
+  const dataContext = buildDataContext();
+  const systemPrompt = `Du bist ein persönlicher Life-Coach. Hier sind die aktuellen Nutzerdaten als JSON:\n${JSON.stringify(dataContext)}\n\nBeantworte Fragen des Nutzers basierend auf diesen Daten, kurz und konkret auf Deutsch.`;
+
+  if (provider === 'openai'){
+    const apiKey = getSettingValue('ai_api_key');
+    const model = getSettingValue('ai_model', 'gpt-4o-mini');
+    if (!apiKey) throw new Error('Kein API Key hinterlegt');
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
+      body: JSON.stringify({
+        model,
+        messages:[
+          {role:'system', content: systemPrompt},
+          {role:'user', content: question}
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`API Fehler ${res.status}`);
+    const data = await res.json();
+    return data.choices[0].message.content;
+  }
+
+  if (provider === 'ollama'){
+    const endpoint = getSettingValue('ai_endpoint', 'http://localhost:11434');
+    const model = getSettingValue('ai_model', 'llama3');
+    const res = await fetch(`${endpoint}/api/chat`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model,
+        messages:[
+          {role:'system', content: systemPrompt},
+          {role:'user', content: question}
+        ],
+        stream:false
+      })
+    });
+    if (!res.ok) throw new Error(`Ollama Fehler ${res.status}`);
+    const data = await res.json();
+    return data.message.content;
+  }
+
+  if (provider === 'custom'){
+    const endpoint = getSettingValue('ai_endpoint');
+    const apiKey = getSettingValue('ai_api_key');
+    if (!endpoint) throw new Error('Kein Endpoint hinterlegt');
+    const res = await fetch(endpoint, {
+      method:'POST',
+      headers:{'Content-Type':'application/json', ...(apiKey?{'Authorization':`Bearer ${apiKey}`}:{})},
+      body: JSON.stringify({
+        messages:[
+          {role:'system', content: systemPrompt},
+          {role:'user', content: question}
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`API Fehler ${res.status}`);
+    const data = await res.json();
+    // try common response shapes
+    if (data.choices) return data.choices[0].message.content;
+    if (data.message) return data.message.content;
+    if (data.content) return Array.isArray(data.content) ? data.content.map(c=>c.text).join('\n') : data.content;
+    return JSON.stringify(data);
+  }
+
+  throw new Error('Unbekannter Provider');
+}
+
+function buildDataContext(){
+  // condensed summary to keep payload small
+  return {
+    fitness: {
+      workoutsThisWeek: App.data.workouts.filter(w=>isInRange(w.date,'week')&&w.type!=='Rest Day').length,
+      workoutsThisMonth: App.data.workouts.filter(w=>isInRange(w.date,'month')&&w.type!=='Rest Day').length,
+      recentWorkouts: App.data.workouts.slice(-10)
+    },
+    body: {
+      latest: App.data.bodyEntries.slice(-1)[0] || null,
+      recentEntries: App.data.bodyEntries.slice(-30)
+    },
+    finance: {
+      monthIncome: App.data.transactions.filter(t=>isInRange(t.date,'month')&&t.type==='income').reduce((s,t)=>s+t.amount,0),
+      monthExpense: App.data.transactions.filter(t=>isInRange(t.date,'month')&&t.type==='expense').reduce((s,t)=>s+t.amount,0)
+    },
+    travel: {
+      countries: [...new Set(App.data.travelEntries.map(t=>t.country))],
+      cities: [...new Set(App.data.travelEntries.map(t=>t.city))]
+    },
+    goals: App.data.goals.map(g => ({title:g.title, current:g.currentValue, target:g.targetValue, unit:g.unit, deadline:g.deadline, progress: computeGoalProgress(g)}))
+  };
+}
+
+/* ---------- AI SETTINGS ---------- */
+function renderCoachSettings(el){
+  const provider = getSettingValue('ai_provider', 'local');
+  const apiKey = getSettingValue('ai_api_key', '');
+  const model = getSettingValue('ai_model', '');
+  const endpoint = getSettingValue('ai_endpoint', '');
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔌 Externe KI</div></div>
+      <div style="font-size:13px;color:var(--text-dim);margin-bottom:14px">
+        Standardmäßig läuft der lokale Coach komplett ohne Internet oder API. Optional kannst du eine externe KI verbinden, die Zugriff auf alle App-Daten erhält, um detailliertere Antworten zu geben.
+      </div>
+      <div class="field">
+        <label>Anbieter</label>
+        <select id="ai-provider">
+          <option value="local" ${provider==='local'?'selected':''}>Lokal (kein externer Zugriff)</option>
+          <option value="openai" ${provider==='openai'?'selected':''}>OpenAI API</option>
+          <option value="ollama" ${provider==='ollama'?'selected':''}>Ollama (lokal)</option>
+          <option value="custom" ${provider==='custom'?'selected':''}>Eigener Endpoint</option>
+        </select>
+      </div>
+      <div id="ai-extra-fields"></div>
+      <button class="btn" onclick="saveAISettings()">Speichern</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">ℹ️ Hinweise</div></div>
+      <div style="font-size:12px;color:var(--text-dim);line-height:1.6">
+        <strong>OpenAI:</strong> API-Key von platform.openai.com erforderlich. Anfragen gehen direkt von deinem Gerät an OpenAI.<br><br>
+        <strong>Ollama:</strong> Läuft lokal auf deinem Rechner (Standard: http://localhost:11434). Daten verlassen dein Gerät nicht.<br><br>
+        <strong>Eigener Endpoint:</strong> Für selbst gehostete LLMs mit kompatibler Chat-API.
+      </div>
+    </div>
+  `;
+
+  function renderExtraFields(){
+    const p = document.getElementById('ai-provider').value;
+    const cont = document.getElementById('ai-extra-fields');
+    if (p === 'local'){
+      cont.innerHTML = '';
+    } else if (p === 'openai'){
+      cont.innerHTML = `
+        <div class="field"><label>API Key</label><input type="password" id="ai-apikey" value="${apiKey}" placeholder="sk-..."></div>
+        <div class="field"><label>Modell</label><input type="text" id="ai-model" value="${model||'gpt-4o-mini'}" placeholder="gpt-4o-mini"></div>
+      `;
+    } else if (p === 'ollama'){
+      cont.innerHTML = `
+        <div class="field"><label>Endpoint</label><input type="text" id="ai-endpoint" value="${endpoint||'http://localhost:11434'}" placeholder="http://localhost:11434"></div>
+        <div class="field"><label>Modell</label><input type="text" id="ai-model" value="${model||'llama3'}" placeholder="llama3"></div>
+      `;
+    } else if (p === 'custom'){
+      cont.innerHTML = `
+        <div class="field"><label>Endpoint URL</label><input type="text" id="ai-endpoint" value="${endpoint}" placeholder="https://..."></div>
+        <div class="field"><label>API Key (optional)</label><input type="password" id="ai-apikey" value="${apiKey}"></div>
+      `;
+    }
+  }
+  renderExtraFields();
+  document.getElementById('ai-provider').addEventListener('change', renderExtraFields);
+}
+
+window.saveAISettings = async function(){
+  const provider = document.getElementById('ai-provider').value;
+  await setSettingValue('ai_provider', provider);
+  if (provider !== 'local'){
+    const apiKeyEl = document.getElementById('ai-apikey');
+    const modelEl = document.getElementById('ai-model');
+    const endpointEl = document.getElementById('ai-endpoint');
+    if (apiKeyEl) await setSettingValue('ai_api_key', apiKeyEl.value.trim());
+    if (modelEl) await setSettingValue('ai_model', modelEl.value.trim());
+    if (endpointEl) await setSettingValue('ai_endpoint', endpointEl.value.trim());
+  }
+  showToast('KI-Einstellungen gespeichert');
+};
+
+/* ============================================================
+   TRAVEL MODULE
+   ============================================================ */
+function renderTravel(){
+  const el = document.getElementById('page-travel');
+  const entries = applySortOrder('travelEntries', [...App.data.travelEntries].sort((a,b) => new Date(b.date) - new Date(a.date)));
+
+  const countries = new Set(entries.map(t=>t.country));
+  const cities = new Set(entries.map(t=>t.city));
+  const totalCost = entries.reduce((s,t)=>s+(t.actualCost||0),0);
+  const totalBudget = entries.reduce((s,t)=>s+(t.budget||0),0);
+  const budgetDiff = totalCost - totalBudget;
+
+  const chartPoints = entries.slice().reverse().map((t,i)=>({x:i,y:t.actualCost||0}));
+  const chartLabels = entries.length ? [fmtDateShort(entries[entries.length-1].date), fmtDateShort(entries[0].date)] : null;
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">Reisen</div>
+        <div class="page-subtitle">Reisehistorie & Karte</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${countries.size}</div><div class="stat-label">Länder</div></div>
+        <div class="stat"><div class="stat-value">${cities.size}</div><div class="stat-label">Städte</div></div>
+        <div class="stat"><div class="stat-value">${fmtCurrency(totalCost)}</div><div class="stat-label">Kosten gesamt</div></div>
+        <div class="stat"><div class="stat-value ${budgetDiff>0?'down':'up'}">${budgetDiff>0?'+':''}${fmtCurrency(budgetDiff)}</div><div class="stat-label">Budgetabw.</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">🗺️ Karte</div></div>
+      <div id="travel-map">${renderWorldMap(entries)}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Reisekosten Verlauf</div></div>
+      ${renderLineChart(chartPoints, {color:'#FF6B6B', labels:chartLabels})}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Reisehistorie</div></div>
+      ${entries.length === 0 ? `<div class="empty"><div class="empty-icon">✈️</div>Noch keine Reisen erfasst</div>` :
+        `<div id="travel-entries-list">` + entries.map(t => `
+          <div class="list-item draggable-item" data-id="${t.id}">
+            <div class="drag-handle">⠿</div>
+            <div class="list-item-main">
+              <div class="list-item-title">${t.city}, ${t.country}</div>
+              <div class="list-item-sub">${fmtDate(t.date)} · Budget ${fmtCurrency(t.budget)} · Kosten ${fmtCurrency(t.actualCost)}${t.note ? ' · '+t.note : ''}</div>
+            </div>
+            <div class="swipe-actions">
+              <button class="icon-btn" onclick="openEditTravel('${t.id}')">✎</button>
+              <button class="icon-btn" onclick="deleteTravelEntry('${t.id}')">🗑</button>
+            </div>
+          </div>
+        `).join('') + `</div>`
+      }
+    </div>
+  `;
+
+  enableDragReorder(document.getElementById('travel-entries-list'), (newOrder) => reorderItems('travelEntries', newOrder));
+}
+
+// Simplified world map: dot-grid placement based on lat/lng approximation
+// We use a basic equirectangular projection on a simple world outline (rendered as a grid of region boxes for simplicity + markers)
+const COUNTRY_COORDS = {
+  'Deutschland':[51.16,10.45],'Germany':[51.16,10.45],
+  'Frankreich':[46.6,1.9],'France':[46.6,1.9],
+  'Italien':[42.5,12.5],'Italy':[42.5,12.5],
+  'Spanien':[40.4,-3.7],'Spain':[40.4,-3.7],
+  'USA':[39.8,-98.6],'Vereinigte Staaten':[39.8,-98.6],
+  'Japan':[36.2,138.2],
+  'Thailand':[15.8,100.9],
+  'Österreich':[47.5,14.5],'Austria':[47.5,14.5],
+  'Schweiz':[46.8,8.2],'Switzerland':[46.8,8.2],
+  'Niederlande':[52.1,5.3],'Netherlands':[52.1,5.3],
+  'Portugal':[39.4,-8.2],
+  'Griechenland':[39.1,21.8],'Greece':[39.1,21.8],
+  'Türkei':[38.9,35.2],'Turkey':[38.9,35.2],
+  'Vereinigtes Königreich':[55.4,-3.4],'UK':[55.4,-3.4],'England':[52.4,-1.5],
+  'Schweden':[60.1,18.6],'Sweden':[60.1,18.6],
+  'Norwegen':[60.5,8.5],'Norway':[60.5,8.5],
+  'Kroatien':[45.1,15.2],'Croatia':[45.1,15.2],
+  'Indonesien':[-0.8,113.9],'Indonesia':[-0.8,113.9],
+  'Vietnam':[14.1,108.3],
+  'Mexiko':[23.6,-102.5],'Mexico':[23.6,-102.5],
+  'Brasilien':[-14.2,-51.9],'Brazil':[-14.2,-51.9],
+  'Australien':[-25.3,133.8],'Australia':[-25.3,133.8],
+  'Ägypten':[26.8,30.8],'Egypt':[26.8,30.8],
+  'Marokko':[31.8,-7.1],'Morocco':[31.8,-7.1],
+  'Kanada':[56.1,-106.3],'Canada':[56.1,-106.3],
+  'China':[35.9,104.2],
+  'Indien':[20.6,79.0],'India':[20.6,79.0]
+};
+
+function projectLatLng(lat, lng, width, height){
+  const x = (lng + 180) / 360 * width;
+  const y = (90 - lat) / 180 * height;
+  return [x, y];
+}
+
+function renderWorldMap(entries){
+  if (entries.length === 0){
+    return `<div class="empty"><div class="empty-icon">🗺️</div>Noch keine Reisen erfasst</div>`;
+  }
+  const width = 320, height = 160;
+  const markers = entries.map(t => {
+    const coords = COUNTRY_COORDS[t.country];
+    if (!coords) return null;
+    // small jitter per city so multiple cities in same country don't overlap completely
+    let jitter = 0;
+    for (let i=0;i<t.city.length;i++) jitter += t.city.charCodeAt(i);
+    const jx = (jitter % 7) - 3;
+    const jy = ((jitter*3) % 7) - 3;
+    const [x,y] = projectLatLng(coords[0], coords[1], width, height);
+    return {x: x+jx, y: y+jy, label: `${t.city}, ${t.country}`};
+  }).filter(Boolean);
+
+  return `
+    <div class="chart-wrap" style="height:170px">
+      <svg viewBox="0 0 ${width} ${height}" style="background:var(--surface-2); border-radius:10px">
+        <rect x="0" y="0" width="${width}" height="${height}" fill="var(--surface-2)" rx="10"/>
+        ${[...Array(7)].map((_,i)=>`<line x1="0" y1="${(i+1)*height/8}" x2="${width}" y2="${(i+1)*height/8}" stroke="var(--border)" stroke-width="0.5"/>`).join('')}
+        ${[...Array(11)].map((_,i)=>`<line x1="${(i+1)*width/12}" y1="0" x2="${(i+1)*width/12}" y2="${height}" stroke="var(--border)" stroke-width="0.5"/>`).join('')}
+        ${markers.map(m => `
+          <circle cx="${m.x}" cy="${m.y}" r="4" fill="#FF6B6B" opacity="0.85">
+            <title>${m.label}</title>
+          </circle>
+          <circle cx="${m.x}" cy="${m.y}" r="8" fill="#FF6B6B" opacity="0.15"/>
+        `).join('')}
+      </svg>
+      <div style="font-size:11px;color:var(--text-faint);margin-top:6px;line-height:1.5">
+        ${[...new Set(entries.map(t=>t.country))].join(' · ')}
+      </div>
+    </div>
+  `;
+}
+
+window.deleteTravelEntry = async function(id){
+  if (!confirm('Reise löschen?')) return;
+  await dbDelete('travelEntries', id);
+  App.data.travelEntries = App.data.travelEntries.filter(t => t.id !== id);
+  renderTravel();
+  renderDashboard();
+  showToast('Reise gelöscht');
+};
+
+let editingTravelId = null;
+
+window.openAddTravel = function(){
+  editingTravelId = null;
+  openTravelSheet({country:'', city:'', budget:'', actualCost:'', date: todayISO(), note:''}, 'Reise hinzufügen', 'Speichern');
+};
+
+window.openEditTravel = function(id){
+  const t = App.data.travelEntries.find(x => x.id === id);
+  if (!t) return;
+  editingTravelId = id;
+  openTravelSheet(t, 'Reise bearbeiten', 'Änderungen speichern');
+};
+
+function openTravelSheet(t, title, btnLabel){
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title font-display">${title}</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Land</label>
+        <input type="text" id="t-country" placeholder="z.B. Italien" list="country-list" value="${t.country||''}">
+        <datalist id="country-list">
+          ${Object.keys(COUNTRY_COORDS).map(c=>`<option value="${c}">`).join('')}
+        </datalist>
+      </div>
+      <div class="field">
+        <label>Stadt</label>
+        <input type="text" id="t-city" placeholder="z.B. Rom" value="${t.city||''}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Budget (€)</label>
+        <input type="number" step="0.01" id="t-budget" placeholder="0.00" value="${t.budget||''}">
+      </div>
+      <div class="field">
+        <label>Tatsächliche Kosten (€)</label>
+        <input type="number" step="0.01" id="t-cost" placeholder="0.00" value="${t.actualCost||''}">
+      </div>
+    </div>
+    <div class="field">
+      <label>Datum</label>
+      <input type="date" id="t-date" value="${t.date}">
+    </div>
+    <div class="field">
+      <label>Notiz</label>
+      <input type="text" id="t-note" placeholder="Optional" value="${t.note||''}">
+    </div>
+    <button class="btn" onclick="saveTravelEntry()">${btnLabel}</button>
+  `);
+}
+
+window.saveTravelEntry = async function(){
+  const country = document.getElementById('t-country').value.trim();
+  const city = document.getElementById('t-city').value.trim();
+  const budget = parseFloat(document.getElementById('t-budget').value) || 0;
+  const actualCost = parseFloat(document.getElementById('t-cost').value) || 0;
+  const date = document.getElementById('t-date').value;
+  const note = document.getElementById('t-note').value.trim();
+
+  if (!country || !city || !date){ showToast('Bitte Land, Stadt und Datum angeben'); return; }
+
+  if (editingTravelId){
+    const existing = App.data.travelEntries.find(x => x.id === editingTravelId);
+    const entry = {...existing, country, city, budget, actualCost, date, note};
+    await dbAdd('travelEntries', entry);
+    const idx = App.data.travelEntries.findIndex(x => x.id === editingTravelId);
+    App.data.travelEntries[idx] = entry;
+    showToast('Reise aktualisiert');
+  } else {
+    const entry = {id: genId(), country, city, budget, actualCost, date, note};
+    await dbAdd('travelEntries', entry);
+    App.data.travelEntries.push(entry);
+    showToast('Reise gespeichert');
+  }
+  editingTravelId = null;
+  closeSheet();
+  renderTravel();
+  renderDashboard();
+};
+
+/* ============================================================
+   FINANCE MODULE
+   ============================================================ */
+let financeRange = 'month';
+const DEFAULT_INCOME_CATEGORIES = ['Gehalt','Nebenverdienst','Sonstiges'];
+const DEFAULT_EXPENSE_CATEGORIES = ['Miete','Lebensmittel','Transport','Freizeit','Sonstiges'];
+
+function getCustomCategories(type){
+  const setting = App.data.settings.find(s => s.id === 'expense_categories');
+  if (type === 'expense'){
+    return setting ? setting.value : DEFAULT_EXPENSE_CATEGORIES;
+  }
+  const incSetting = App.data.settings.find(s => s.id === 'income_categories');
+  return incSetting ? incSetting.value : DEFAULT_INCOME_CATEGORIES;
+}
+
+function renderFinance(){
+  const el = document.getElementById('page-finance');
+  const transactions = [...App.data.transactions].sort((a,b) => new Date(b.date) - new Date(a.date));
+  const filtered = applySortOrder('transactions', transactions.filter(t => isInRange(t.date, financeRange)));
+
+  const income = filtered.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = filtered.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const profit = income - expense;
+  const savingsRate = income > 0 ? (profit/income*100) : 0;
+
+  // chart: net per period (group into buckets depending on range)
+  let chartPoints = [], chartLabels = null;
+  if (financeRange === 'week' || financeRange === 'month'){
+    const days = financeRange === 'week' ? 7 : 30;
+    chartPoints = [];
+    for (let i=days-1; i>=0; i--){
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const dStr = d.toISOString().slice(0,10);
+      const dayTx = transactions.filter(t=>t.date===dStr);
+      const inc = dayTx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+      const exp = dayTx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+      chartPoints.push({x: days-1-i, y: inc-exp});
+    }
+    chartLabels = [fmtDateShort(new Date(Date.now()-(days-1)*86400000)), fmtDateShort(new Date())];
+  } else {
+    const months = financeRange === 'year' ? 12 : 24;
+    for (let i=months-1; i>=0; i--){
+      const ref = new Date(); ref.setMonth(ref.getMonth()-i);
+      const m = ref.getMonth(), y = ref.getFullYear();
+      const monthTx = transactions.filter(t => {
+        const d = new Date(t.date);
+        return d.getMonth()===m && d.getFullYear()===y;
+      });
+      const inc = monthTx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+      const exp = monthTx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+      chartPoints.push({x: months-1-i, y: inc-exp});
+    }
+    chartLabels = [chartPoints.length ? '' : '', ''];
+    const firstRef = new Date(); firstRef.setMonth(firstRef.getMonth()-(months-1));
+    chartLabels = [firstRef.toLocaleDateString('de-DE',{month:'short',year:'2-digit'}), new Date().toLocaleDateString('de-DE',{month:'short',year:'2-digit'})];
+  }
+
+  // income vs expense overlay chart (two series rendered as one combined visualization using simple bars list instead)
+  // category breakdown for expenses
+  const categoryTotals = {};
+  filtered.filter(t=>t.type==='expense').forEach(t => {
+    categoryTotals[t.category] = (categoryTotals[t.category]||0) + t.amount;
+  });
+  const sortedCategories = Object.entries(categoryTotals).sort((a,b)=>b[1]-a[1]);
+  const maxCat = sortedCategories.length ? sortedCategories[0][1] : 1;
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">Finanzen</div>
+        <div class="page-subtitle">Einnahmen & Ausgaben</div>
+      </div>
+    </div>
+
+    <div class="segmented" id="finance-range-seg">
+      ${['week','month','year','all'].map(r => `<button class="${financeRange===r?'active':''}" data-range="${r}">${{week:'Woche',month:'Monat',year:'Jahr',all:'Gesamt'}[r]}</button>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value up">${fmtCurrency(income)}</div><div class="stat-label">Einnahmen</div></div>
+        <div class="stat"><div class="stat-value down">${fmtCurrency(expense)}</div><div class="stat-label">Ausgaben</div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value ${profit>=0?'up':'down'}">${fmtCurrency(profit)}</div><div class="stat-label">Gewinn/Verlust</div></div>
+        <div class="stat"><div class="stat-value ${savingsRate>=0?'up':'down'}">${fmtNum(savingsRate,1)}%</div><div class="stat-label">Sparquote</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Gewinn/Verlust Verlauf</div></div>
+      ${renderLineChart(chartPoints, {color: profit>=0 ? '#5EE6C2':'#FF6B6B', labels:chartLabels})}
+    </div>
+
+    ${sortedCategories.length ? `
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏷️ Ausgaben nach Kategorie</div></div>
+      ${sortedCategories.map(([cat,amt]) => `
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>${cat}</span><span style="font-family:var(--font-mono)">${fmtCurrency(amt)}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-bar-fill" style="width:${(amt/maxCat*100)}%;background:var(--warn)"></div></div>
+        </div>
+      `).join('')}
+    </div>
+    ` : ''}
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Transaktionen</div></div>
+      ${filtered.length === 0 ? `<div class="empty"><div class="empty-icon">💰</div>Noch keine Transaktionen im Zeitraum</div>` :
+        `<div id="transactions-list">` + filtered.slice(0,40).map(t => `
+          <div class="list-item draggable-item" data-id="${t.id}">
+            <div class="drag-handle">⠿</div>
+            <div class="list-item-main">
+              <div class="list-item-title">${t.category}${t.note ? ' · ' + t.note : ''}</div>
+              <div class="list-item-sub">${fmtDate(t.date)}</div>
+            </div>
+            <div class="list-item-value" style="color:${t.type==='income'?'var(--good)':'var(--danger)'}">
+              ${t.type==='income'?'+':'-'}${fmtCurrency(t.amount)}
+            </div>
+            <div class="swipe-actions" style="margin-left:8px">
+              <button class="icon-btn" onclick="openEditTransaction('${t.id}')">✎</button>
+              <button class="icon-btn" onclick="deleteTransaction('${t.id}')">🗑</button>
+            </div>
+          </div>
+        `).join('') + `</div>`
+      }
+    </div>
+  `;
+
+  enableDragReorder(document.getElementById('transactions-list'), (newOrder) => reorderItems('transactions', newOrder));
+
+  document.querySelectorAll('#finance-range-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      financeRange = btn.dataset.range;
+      renderFinance();
+    });
+  });
+}
+
+window.deleteTransaction = async function(id){
+  if (!confirm('Transaktion löschen?')) return;
+  await dbDelete('transactions', id);
+  App.data.transactions = App.data.transactions.filter(t => t.id !== id);
+  renderFinance();
+  renderDashboard();
+  showToast('Transaktion gelöscht');
+};
+
+let editingTransactionId = null;
+
+window.openAddTransaction = function(){
+  editingTransactionId = null;
+  openTransactionSheet({date: todayISO(), type:'expense', category:'', amount:'', note:''}, 'Transaktion hinzufügen', 'Speichern');
+};
+
+window.openEditTransaction = function(id){
+  const t = App.data.transactions.find(x => x.id === id);
+  if (!t) return;
+  editingTransactionId = id;
+  openTransactionSheet(t, 'Transaktion bearbeiten', 'Änderungen speichern');
+};
+
+function openTransactionSheet(t, title, btnLabel){
+  const incomeCats = getCustomCategories('income');
+  const expenseCats = getCustomCategories('expense');
+  let txType = t.type || 'expense';
+  const initialCats = txType === 'income' ? incomeCats : expenseCats;
+  // ensure current category is in the list (in case it's a custom one already saved)
+  const catList = initialCats.includes(t.category) ? initialCats : [...initialCats, t.category].filter(Boolean);
+
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title font-display">${title}</div>
+    <div class="segmented" id="tx-type-seg">
+      <button class="${txType==='expense'?'active':''}" data-type="expense">Ausgabe</button>
+      <button class="${txType==='income'?'active':''}" data-type="income">Einnahme</button>
+    </div>
+    <div class="field">
+      <label>Kategorie</label>
+      <select id="tx-category">
+        ${catList.map(c=>`<option value="${c}" ${c===t.category?'selected':''}>${c}</option>`).join('')}
+        <option value="__custom__">Neue Kategorie...</option>
+      </select>
+    </div>
+    <div class="field" id="tx-custom-cat-field" style="display:none">
+      <label>Neue Kategorie</label>
+      <input type="text" id="tx-custom-cat" placeholder="z.B. Versicherung">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Betrag (€)</label>
+        <input type="number" step="0.01" id="tx-amount" placeholder="0.00" value="${t.amount||''}">
+      </div>
+      <div class="field">
+        <label>Datum</label>
+        <input type="date" id="tx-date" value="${t.date}">
+      </div>
+    </div>
+    <div class="field">
+      <label>Notiz</label>
+      <input type="text" id="tx-note" placeholder="Optional" value="${t.note||''}">
+    </div>
+    <button class="btn" onclick="saveTransaction()">${btnLabel}</button>
+  `);
+
+  document.querySelectorAll('#tx-type-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tx-type-seg button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      txType = btn.dataset.type;
+      const cats = txType === 'income' ? incomeCats : expenseCats;
+      const sel = document.getElementById('tx-category');
+      sel.innerHTML = cats.map(c=>`<option value="${c}">${c}</option>`).join('') + `<option value="__custom__">Neue Kategorie...</option>`;
+      document.getElementById('tx-custom-cat-field').style.display = 'none';
+    });
+  });
+
+  document.getElementById('tx-category').addEventListener('change', (e) => {
+    document.getElementById('tx-custom-cat-field').style.display = e.target.value === '__custom__' ? 'block' : 'none';
+  });
+
+  window._currentTxType = () => txType;
+}
+
+window.saveTransaction = async function(){
+  const type = window._currentTxType();
+  let category = document.getElementById('tx-category').value;
+  if (category === '__custom__'){
+    category = document.getElementById('tx-custom-cat').value.trim();
+    if (!category){ showToast('Bitte Kategorienamen angeben'); return; }
+    // persist new category
+    const settingId = type === 'income' ? 'income_categories' : 'expense_categories';
+    let setting = App.data.settings.find(s => s.id === settingId);
+    const baseCats = type === 'income' ? DEFAULT_INCOME_CATEGORIES : DEFAULT_EXPENSE_CATEGORIES;
+    if (!setting){
+      setting = {id: settingId, value: [...baseCats]};
+    }
+    if (!setting.value.includes(category)) setting.value.push(category);
+    await dbAdd('settings', setting);
+    const idx = App.data.settings.findIndex(s=>s.id===settingId);
+    if (idx>=0) App.data.settings[idx]=setting; else App.data.settings.push(setting);
+  }
+
+  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const date = document.getElementById('tx-date').value;
+  const note = document.getElementById('tx-note').value.trim();
+
+  if (isNaN(amount) || !date){ showToast('Bitte Betrag und Datum angeben'); return; }
+
+  if (editingTransactionId){
+    const existing = App.data.transactions.find(x => x.id === editingTransactionId);
+    const tx = {...existing, date, type, category, amount, note};
+    await dbAdd('transactions', tx);
+    const idx = App.data.transactions.findIndex(x => x.id === editingTransactionId);
+    App.data.transactions[idx] = tx;
+    showToast('Transaktion aktualisiert');
+  } else {
+    const tx = {id: genId(), date, type, category, amount, note};
+    await dbAdd('transactions', tx);
+    App.data.transactions.push(tx);
+    showToast('Transaktion gespeichert');
+  }
+  editingTransactionId = null;
+  closeSheet();
+  renderFinance();
+  renderDashboard();
+};
+
+/* ============================================================
+   BODY (KÖRPER) MODULE
+   ============================================================ */
+let bodyRange = 'month';
+
+function renderBody(){
+  const el = document.getElementById('page-body');
+  const entries = [...App.data.bodyEntries].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const filtered = entries.filter(e => isInRange(e.date, bodyRange));
+
+  const latest = entries.length ? entries[entries.length-1] : null;
+  const prev = entries.length > 1 ? entries[entries.length-2] : null;
+  const change = (latest && prev) ? latest.weight - prev.weight : null;
+
+  const rangeValues = filtered.map(e=>e.weight);
+  const avg = rangeValues.length ? rangeValues.reduce((a,b)=>a+b,0)/rangeValues.length : null;
+  const max = rangeValues.length ? Math.max(...rangeValues) : null;
+  const min = rangeValues.length ? Math.min(...rangeValues) : null;
+  const rangeChange = (rangeValues.length > 1) ? rangeValues[rangeValues.length-1] - rangeValues[0] : null;
+
+  const chartPoints = filtered.map((e,i) => ({x:i, y:e.weight}));
+  const chartLabels = filtered.length ? [fmtDateShort(filtered[0].date), fmtDateShort(filtered[filtered.length-1].date)] : null;
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">Körper</div>
+        <div class="page-subtitle">Gewichtsverlauf</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${latest ? fmtNum(latest.weight) + ' kg' : '–'}</div><div class="stat-label">Aktuell</div></div>
+        <div class="stat"><div class="stat-value ${change>0?'down':change<0?'up':''}">${change !== null ? (change>0?'+':'')+fmtNum(change)+' kg' : '–'}</div><div class="stat-label">Letzte Änderung</div></div>
+      </div>
+    </div>
+
+    <div class="segmented" id="body-range-seg">
+      ${['week','month','year','all'].map(r => `<button class="${bodyRange===r?'active':''}" data-range="${r}">${{week:'Woche',month:'Monat',year:'Jahr',all:'Gesamt'}[r]}</button>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Verlauf</div></div>
+      ${renderLineChart(chartPoints, {color:'#7C9CFF', labels:chartLabels})}
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${fmtNum(avg)}</div><div class="stat-label">Durchschnitt</div></div>
+        <div class="stat"><div class="stat-value">${fmtNum(max)}</div><div class="stat-label">Höchst</div></div>
+        <div class="stat"><div class="stat-value">${fmtNum(min)}</div><div class="stat-label">Tiefst</div></div>
+        <div class="stat"><div class="stat-value ${rangeChange>0?'down':rangeChange<0?'up':''}">${rangeChange !== null ? (rangeChange>0?'+':'')+fmtNum(rangeChange) : '–'}</div><div class="stat-label">Veränderung</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Einträge</div></div>
+      ${entries.length === 0 ? `<div class="empty"><div class="empty-icon">⚖️</div>Noch keine Einträge</div>` :
+        `<div id="body-entries-list">` + entries.slice().reverse().slice(0,30).map(e => `
+          <div class="list-item draggable-item" data-id="${e.id}">
+            <div class="drag-handle">⠿</div>
+            <div class="list-item-main">
+              <div class="list-item-title">${fmtNum(e.weight)} kg</div>
+              <div class="list-item-sub">${fmtDate(e.date)}${e.note ? ' · ' + e.note : ''}</div>
+            </div>
+            <div class="swipe-actions">
+              <button class="icon-btn" onclick="openEditBodyEntry('${e.id}')">✎</button>
+              <button class="icon-btn" onclick="deleteBodyEntry('${e.id}')">🗑</button>
+            </div>
+          </div>
+        `).join('') + `</div>`
+      }
+    </div>
+  `;
+
+  enableDragReorder(document.getElementById('body-entries-list'), (newOrder) => reorderItems('bodyEntries', newOrder));
+
+  document.querySelectorAll('#body-range-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bodyRange = btn.dataset.range;
+      renderBody();
+    });
+  });
+}
+
+window.deleteBodyEntry = async function(id){
+  if (!confirm('Eintrag löschen?')) return;
+  await dbDelete('bodyEntries', id);
+  App.data.bodyEntries = App.data.bodyEntries.filter(e => e.id !== id);
+  renderBody();
+  renderDashboard();
+  showToast('Eintrag gelöscht');
+};
+
+let editingBodyEntryId = null;
+
+window.openAddBodyEntry = function(){
+  editingBodyEntryId = null;
+  openBodyEntrySheet({date: todayISO(), weight:'', note:''}, 'Gewicht eintragen', 'Speichern');
+};
+
+window.openEditBodyEntry = function(id){
+  const e = App.data.bodyEntries.find(x => x.id === id);
+  if (!e) return;
+  editingBodyEntryId = id;
+  openBodyEntrySheet(e, 'Eintrag bearbeiten', 'Änderungen speichern');
+};
+
+function openBodyEntrySheet(e, title, btnLabel){
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title font-display">${title}</div>
+    <div class="field">
+      <label>Datum</label>
+      <input type="date" id="b-date" value="${e.date}">
+    </div>
+    <div class="field">
+      <label>Gewicht (kg)</label>
+      <input type="number" step="0.1" id="b-weight" placeholder="z.B. 78.5" value="${e.weight||''}">
+    </div>
+    <div class="field">
+      <label>Notiz</label>
+      <input type="text" id="b-note" placeholder="Optional" value="${e.note||''}">
+    </div>
+    <button class="btn" onclick="saveBodyEntry()">${btnLabel}</button>
+  `);
+}
+
+window.saveBodyEntry = async function(){
+  const date = document.getElementById('b-date').value;
+  const weight = parseFloat(document.getElementById('b-weight').value);
+  const note = document.getElementById('b-note').value.trim();
+  if (!date || isNaN(weight)){ showToast('Bitte Datum und Gewicht angeben'); return; }
+
+  if (editingBodyEntryId){
+    const existing = App.data.bodyEntries.find(x => x.id === editingBodyEntryId);
+    // if date changed and collides with another entry, remove that other entry
+    if (date !== existing.date){
+      const collision = App.data.bodyEntries.find(x => x.date === date && x.id !== editingBodyEntryId);
+      if (collision){
+        await dbDelete('bodyEntries', collision.id);
+        App.data.bodyEntries = App.data.bodyEntries.filter(x => x.id !== collision.id);
+      }
+    }
+    const entry = {...existing, date, weight, note};
+    await dbAdd('bodyEntries', entry);
+    const idx = App.data.bodyEntries.findIndex(x => x.id === editingBodyEntryId);
+    App.data.bodyEntries[idx] = entry;
+    showToast('Eintrag aktualisiert');
+  } else {
+    // remove existing entry for same date (one entry per day)
+    const existing = App.data.bodyEntries.find(e => e.date === date);
+    if (existing) await dbDelete('bodyEntries', existing.id);
+    App.data.bodyEntries = App.data.bodyEntries.filter(e => e.date !== date);
+
+    const entry = {id: genId(), date, weight, note};
+    await dbAdd('bodyEntries', entry);
+    App.data.bodyEntries.push(entry);
+    showToast('Gewicht gespeichert');
+  }
+  editingBodyEntryId = null;
+  closeSheet();
+  renderBody();
+  renderDashboard();
+};
+
+/* ============================================================
+   FITNESS MODULE
+   ============================================================ */
+const WORKOUT_TYPES = ['Push','Pull','Legs','Rest Day'];
+let fitnessRange = 'month'; // week|month|year|all
+let fitnessExerciseFilter = null; // null = log view, else exercise name
+
+function renderFitness(){
+  const el = document.getElementById('page-fitness');
+  const workouts = [...App.data.workouts].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  // collect all exercise names
+  const exerciseNames = new Set();
+  App.data.workouts.forEach(w => (w.exercises||[]).forEach(ex => exerciseNames.add(ex.name)));
+
+  if (fitnessExerciseFilter){
+    renderExerciseDetail(el);
+    return;
+  }
+
+  const filteredWorkouts = applySortOrder('workouts', workouts.filter(w => isInRange(w.date, fitnessRange)));
+  const trainingCount = filteredWorkouts.filter(w => w.type !== 'Rest Day').length;
+  const totalTime = filteredWorkouts.reduce((s,w)=>s+(w.duration||0),0);
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">Fitness</div>
+        <div class="page-subtitle">Trainingslog & Übungen</div>
+      </div>
+    </div>
+
+    <div class="segmented" id="fitness-range-seg">
+      ${['week','month','year','all'].map(r => `<button class="${fitnessRange===r?'active':''}" data-range="${r}">${{week:'Woche',month:'Monat',year:'Jahr',all:'Gesamt'}[r]}</button>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${trainingCount}</div><div class="stat-label">Trainings</div></div>
+        <div class="stat"><div class="stat-value">${totalTime} min</div><div class="stat-label">Zeit gesamt</div></div>
+        <div class="stat"><div class="stat-value">${exerciseNames.size}</div><div class="stat-label">Übungen</div></div>
+      </div>
+    </div>
+
+    ${exerciseNames.size > 0 ? `
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Übungen</div></div>
+      ${[...exerciseNames].sort().map(name => `
+        <div class="list-item" onclick="openExerciseDetail('${name.replace(/'/g,"\\'")}')" style="cursor:pointer">
+          <div class="list-item-main">
+            <div class="list-item-title">${name}</div>
+          </div>
+          <div class="list-item-value">›</div>
+        </div>
+      `).join('')}
+    </div>
+    ` : ''}
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Trainingslog</div></div>
+      ${filteredWorkouts.length === 0 ? `<div class="empty"><div class="empty-icon">🏋️</div>Noch keine Trainings im gewählten Zeitraum</div>` :
+        `<div id="workout-log-list">` + filteredWorkouts.map(w => `
+          <div class="list-item draggable-item" data-id="${w.id}">
+            <div class="drag-handle">⠿</div>
+            <div class="list-item-main">
+              <div class="list-item-title">${w.type} ${w.type !== 'Rest Day' ? '· ' + (w.exercises||[]).length + ' Übungen' : ''}</div>
+              <div class="list-item-sub">${fmtDate(w.date)}${w.duration ? ' · ' + w.duration + ' min' : ''}${w.notes ? ' · ' + w.notes : ''}</div>
+            </div>
+            <div class="swipe-actions">
+              <button class="icon-btn" onclick="event.stopPropagation();openEditWorkout('${w.id}')">✎</button>
+              <button class="icon-btn" onclick="event.stopPropagation();deleteWorkout('${w.id}')">🗑</button>
+            </div>
+          </div>
+        `).join('') + `</div>`
+      }
+    </div>
+  `;
+
+  enableDragReorder(document.getElementById('workout-log-list'), (newOrder) => reorderItems('workouts', newOrder));
+
+  document.querySelectorAll('#fitness-range-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      fitnessRange = btn.dataset.range;
+      renderFitness();
+    });
+  });
+}
+
+// ---------- Generic reorder persistence ----------
+// Adds/updates a "sortIndex" field on each item based on newOrder array of ids, persists to DB
+async function reorderItems(store, newOrderIds){
+  newOrderIds.forEach((id, idx) => {
+    const item = App.data[store].find(x => x.id === id);
+    if (item) item.sortIndex = idx;
+  });
+  for (const id of newOrderIds){
+    const item = App.data[store].find(x => x.id === id);
+    if (item) await dbAdd(store, item);
+  }
+}
+
+function applySortOrder(store, items){
+  // if sortIndex exists on any item, sort by it; otherwise keep given order
+  if (items.some(i => i.sortIndex !== undefined)){
+    return [...items].sort((a,b) => (a.sortIndex ?? 999999) - (b.sortIndex ?? 999999));
+  }
+  return items;
+}
+
+window.openExerciseDetail = function(name){
+  fitnessExerciseFilter = name;
+  renderFitness();
+};
+
+let exerciseChartRange = 'all'; // week|month|year|all
+
+function renderExerciseDetail(el){
+  const name = fitnessExerciseFilter;
+  // gather all sets for this exercise across workouts
+  let entries = [];
+  App.data.workouts.forEach(w => {
+    (w.exercises||[]).forEach(ex => {
+      if (ex.name === name){
+        (ex.sets||[]).forEach(set => {
+          entries.push({date: w.date, weight: set.weight, reps: set.reps});
+        });
+      }
+    });
+  });
+  entries.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  const filtered = entries.filter(e => isInRange(e.date, exerciseChartRange));
+
+  const maxWeight = entries.length ? Math.max(...entries.map(e=>e.weight)) : null;
+  const avgWeight = entries.length ? entries.reduce((s,e)=>s+e.weight,0)/entries.length : null;
+
+  // volume per session (group by date)
+  const sessionMap = {};
+  filtered.forEach(e => {
+    if (!sessionMap[e.date]) sessionMap[e.date] = {weight:[], reps:[], volume:0};
+    sessionMap[e.date].weight.push(e.weight);
+    sessionMap[e.date].volume += e.weight * e.reps;
+  });
+  const sessionDates = Object.keys(sessionMap).sort((a,b)=>new Date(a)-new Date(b));
+
+  const weightChartPoints = sessionDates.map((d,i) => ({x:i, y: Math.max(...sessionMap[d].weight)}));
+  const volumeChartPoints = sessionDates.map((d,i) => ({x:i, y: sessionMap[d].volume}));
+  const chartLabels = sessionDates.length ? [fmtDateShort(sessionDates[0]), fmtDateShort(sessionDates[sessionDates.length-1])] : null;
+
+  // PR progression
+  let prSoFar = -Infinity;
+  const prPoints = [];
+  sessionDates.forEach((d,i) => {
+    const maxInSession = Math.max(...sessionMap[d].weight);
+    if (maxInSession > prSoFar) prSoFar = maxInSession;
+    prPoints.push({x:i, y: prSoFar});
+  });
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">${name}</div>
+        <div class="page-subtitle">Übungsdetails</div>
+      </div>
+    </div>
+    <button class="btn btn-secondary btn-sm" style="margin-bottom:14px" onclick="fitnessExerciseFilter=null;renderFitness()">← Zurück</button>
+
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${fmtNum(maxWeight)} kg</div><div class="stat-label">PR (Max)</div></div>
+        <div class="stat"><div class="stat-value">${fmtNum(avgWeight)} kg</div><div class="stat-label">Ø Gewicht</div></div>
+        <div class="stat"><div class="stat-value">${entries.length}</div><div class="stat-label">Sätze gesamt</div></div>
+      </div>
+    </div>
+
+    <div class="segmented" id="exercise-range-seg">
+      ${['week','month','year','all'].map(r => `<button class="${exerciseChartRange===r?'active':''}" data-range="${r}">${{week:'Woche',month:'Monat',year:'Jahr',all:'Gesamt'}[r]}</button>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Gewichtsentwicklung (Max pro Session)</div></div>
+      ${renderLineChart(weightChartPoints, {color:'#5EE6C2', labels:chartLabels})}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏆 PR Entwicklung</div></div>
+      ${renderLineChart(prPoints, {color:'#7C9CFF', labels:chartLabels})}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📦 Trainingsvolumen (kg × Wdh × Sätze)</div></div>
+      ${renderLineChart(volumeChartPoints, {color:'#FFB454', labels:chartLabels})}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📝 Verlauf</div></div>
+      ${entries.length === 0 ? `<div class="empty">Keine Einträge</div>` :
+        entries.slice().reverse().slice(0,20).map(e => `
+          <div class="list-item">
+            <div class="list-item-main">
+              <div class="list-item-title">${fmtNum(e.weight)} kg × ${e.reps}</div>
+              <div class="list-item-sub">${fmtDate(e.date)}</div>
+            </div>
+          </div>
+        `).join('')
+      }
+    </div>
+  `;
+
+  document.querySelectorAll('#exercise-range-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      exerciseChartRange = btn.dataset.range;
+      renderExerciseDetail(el);
+    });
+  });
+}
+
+window.deleteWorkout = async function(id){
+  if (!confirm('Training löschen?')) return;
+  await dbDelete('workouts', id);
+  App.data.workouts = App.data.workouts.filter(w => w.id !== id);
+  renderFitness();
+  renderDashboard();
+  showToast('Training gelöscht');
+};
+
+// --- Exercise Templates per Workout Type ---
+function getWorkoutTemplate(type){
+  const setting = App.data.settings.find(s => s.id === 'workout_templates');
+  if (!setting || !setting.value) return null;
+  return setting.value[type] || null;
+}
+
+async function saveWorkoutTemplate(type, exerciseNames){
+  let setting = App.data.settings.find(s => s.id === 'workout_templates');
+  if (!setting) setting = {id:'workout_templates', value:{}};
+  setting.value[type] = exerciseNames;
+  await dbAdd('settings', setting);
+  const idx = App.data.settings.findIndex(s=>s.id==='workout_templates');
+  if (idx>=0) App.data.settings[idx]=setting; else App.data.settings.push(setting);
+}
+
+async function deleteWorkoutTemplate(type){
+  const setting = App.data.settings.find(s => s.id === 'workout_templates');
+  if (!setting || !setting.value) return;
+  delete setting.value[type];
+  await dbAdd('settings', setting);
+}
+
+function applyTemplateToCurrentExercises(type){
+  const template = getWorkoutTemplate(type);
+  if (!template || template.length === 0) return false;
+  newWorkoutExercises = template.map(name => ({name, sets:[{weight:'', reps:''}]}));
+  return true;
+}
+
+// --- Add/Edit Workout Sheet ---
+let newWorkoutExercises = [];
+let editingWorkoutId = null;
+
+window.openAddWorkout = function(){
+  editingWorkoutId = null;
+  newWorkoutExercises = [];
+  const initialType = WORKOUT_TYPES[0];
+  if (initialType !== 'Rest Day'){
+    applyTemplateToCurrentExercises(initialType);
+  }
+  openWorkoutSheet({date: todayISO(), type: initialType, duration:'', notes:'', exercises:[]}, 'Training hinzufügen');
+};
+
+window.openEditWorkout = function(id){
+  const w = App.data.workouts.find(x => x.id === id);
+  if (!w) return;
+  editingWorkoutId = id;
+  newWorkoutExercises = (w.exercises||[]).map(ex => ({
+    name: ex.name,
+    sets: (ex.sets||[]).map(s => ({weight: s.weight, reps: s.reps}))
+  }));
+  openWorkoutSheet(w, 'Training bearbeiten');
+};
+
+function openWorkoutSheet(w, title){
+  const isCustomType = !WORKOUT_TYPES.includes(w.type);
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-title font-display">${title}</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Datum</label>
+        <input type="date" id="w-date" value="${w.date}">
+      </div>
+      <div class="field">
+        <label>Workout-Typ</label>
+        <select id="w-type">
+          ${WORKOUT_TYPES.map(t=>`<option value="${t}" ${w.type===t?'selected':''}>${t}</option>`).join('')}
+          <option value="__custom__" ${isCustomType?'selected':''}>Eigenes...</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="w-custom-type-field" style="display:${isCustomType?'block':'none'}">
+      <label>Eigener Workout-Name</label>
+      <input type="text" id="w-custom-type" placeholder="z.B. Cardio" value="${isCustomType?w.type:''}">
+    </div>
+    <div class="field">
+      <label>Dauer (Minuten)</label>
+      <input type="number" id="w-duration" placeholder="z.B. 60" value="${w.duration||''}">
+    </div>
+
+    <div id="exercise-list"></div>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px">
+      <button class="btn btn-secondary" style="flex:1" onclick="addExerciseRow()">+ Übung</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="loadTemplateForCurrentType()">📋 Vorlage laden</button>
+    </div>
+    <button class="btn btn-secondary" style="margin-bottom:14px" onclick="saveCurrentAsTemplate()">💾 Übungen als Vorlage für diesen Workout-Typ speichern</button>
+
+    <div class="field">
+      <label>Notizen</label>
+      <textarea id="w-notes" placeholder="Optional">${w.notes||''}</textarea>
+    </div>
+
+    <button class="btn" onclick="saveWorkout()">${editingWorkoutId ? 'Änderungen speichern' : 'Training speichern'}</button>
+  `);
+
+  document.getElementById('w-type').addEventListener('change', (e) => {
+    const type = e.target.value;
+    document.getElementById('w-custom-type-field').style.display = type === '__custom__' ? 'block' : 'none';
+
+    // Auto-load template for new workouts only (not when editing) when switching types,
+    // but only if the exercise list is currently empty to avoid overwriting user input
+    if (!editingWorkoutId && newWorkoutExercises.length === 0 && type !== '__custom__' && type !== 'Rest Day'){
+      if (applyTemplateToCurrentExercises(type)){
+        renderExerciseRows();
+        showToast('Vorlage geladen – Gewichte & Wdh. eintragen');
+      }
+    }
+  });
+
+  renderExerciseRows();
+}
+
+window.loadTemplateForCurrentType = function(){
+  let type = document.getElementById('w-type').value;
+  if (type === '__custom__'){
+    type = document.getElementById('w-custom-type').value.trim();
+  }
+  if (!type){ showToast('Bitte zuerst einen Workout-Typ wählen'); return; }
+  const template = getWorkoutTemplate(type);
+  if (!template || template.length === 0){
+    showToast(`Keine Vorlage für "${type}" gespeichert`);
+    return;
+  }
+  // merge: add template exercises that aren't already present (by name)
+  const existingNames = new Set(newWorkoutExercises.map(e=>e.name));
+  template.forEach(name => {
+    if (!existingNames.has(name)){
+      newWorkoutExercises.push({name, sets:[{weight:'', reps:''}]});
+    }
+  });
+  renderExerciseRows();
+  showToast('Vorlage geladen');
+};
+
+window.saveCurrentAsTemplate = async function(){
+  let type = document.getElementById('w-type').value;
+  if (type === '__custom__'){
+    type = document.getElementById('w-custom-type').value.trim();
+  }
+  if (!type || type === 'Rest Day'){ showToast('Bitte zuerst einen gültigen Workout-Typ wählen'); return; }
+
+  const names = newWorkoutExercises.map(e=>e.name.trim()).filter(Boolean);
+  if (names.length === 0){ showToast('Keine Übungen zum Speichern vorhanden'); return; }
+
+  await saveWorkoutTemplate(type, names);
+  showToast(`Vorlage für "${type}" gespeichert (${names.length} Übungen)`);
+};
+
+window.addExerciseRow = function(){
+  newWorkoutExercises.push({name:'', sets:[{weight:'', reps:''}]});
+  renderExerciseRows();
+};
+
+window.removeExerciseRow = function(idx){
+  newWorkoutExercises.splice(idx,1);
+  renderExerciseRows();
+};
+
+window.addSetRow = function(exIdx){
+  newWorkoutExercises[exIdx].sets.push({weight:'', reps:''});
+  renderExerciseRows();
+};
+
+window.removeSetRow = function(exIdx, setIdx){
+  newWorkoutExercises[exIdx].sets.splice(setIdx,1);
+  renderExerciseRows();
+};
+
+function renderExerciseRows(){
+  const cont = document.getElementById('exercise-list');
+  if (!cont) return;
+  cont.innerHTML = newWorkoutExercises.map((ex, exIdx) => `
+    <div class="card" style="background:var(--surface-2)">
+      <div class="field-row" style="align-items:flex-end">
+        <div class="field" style="margin-bottom:8px">
+          <label>Übungsname</label>
+          <input type="text" value="${ex.name}" oninput="newWorkoutExercises[${exIdx}].name=this.value" placeholder="z.B. Bankdrücken">
+        </div>
+        <button class="icon-btn" style="margin-bottom:8px" onclick="removeExerciseRow(${exIdx})">🗑</button>
+      </div>
+      ${ex.sets.map((set, setIdx) => `
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="margin-bottom:8px">
+            <label>Gewicht (kg)</label>
+            <input type="number" step="0.5" value="${set.weight}" oninput="newWorkoutExercises[${exIdx}].sets[${setIdx}].weight=this.value" placeholder="0">
+          </div>
+          <div class="field" style="margin-bottom:8px">
+            <label>Wiederholungen</label>
+            <input type="number" value="${set.reps}" oninput="newWorkoutExercises[${exIdx}].sets[${setIdx}].reps=this.value" placeholder="0">
+          </div>
+          <button class="icon-btn" style="margin-bottom:8px" onclick="removeSetRow(${exIdx},${setIdx})">✕</button>
+        </div>
+      `).join('')}
+      <button class="btn btn-secondary btn-sm" onclick="addSetRow(${exIdx})">+ Satz</button>
+    </div>
+  `).join('');
+}
+
+window.saveWorkout = async function(){
+  const date = document.getElementById('w-date').value;
+  let type = document.getElementById('w-type').value;
+  if (type === '__custom__'){
+    type = document.getElementById('w-custom-type').value.trim() || 'Custom';
+  }
+  const duration = parseFloat(document.getElementById('w-duration').value) || 0;
+  const notes = document.getElementById('w-notes').value.trim();
+
+  const exercises = newWorkoutExercises
+    .filter(ex => ex.name.trim())
+    .map(ex => ({
+      name: ex.name.trim(),
+      sets: ex.sets
+        .filter(s => s.weight !== '' && s.reps !== '')
+        .map(s => ({weight: parseFloat(s.weight), reps: parseInt(s.reps)}))
+    }))
+    .filter(ex => ex.sets.length > 0);
+
+  if (!date){ showToast('Bitte Datum angeben'); return; }
+
+  if (editingWorkoutId){
+    const existing = App.data.workouts.find(w => w.id === editingWorkoutId);
+    const workout = {...existing, date, type, duration, notes, exercises};
+    await dbAdd('workouts', workout);
+    const idx = App.data.workouts.findIndex(w => w.id === editingWorkoutId);
+    App.data.workouts[idx] = workout;
+    showToast('Training aktualisiert');
+  } else {
+    const workout = {id: genId(), date, type, duration, notes, exercises};
+    await dbAdd('workouts', workout);
+    App.data.workouts.push(workout);
+    showToast('Training gespeichert');
+  }
+  editingWorkoutId = null;
+  closeSheet();
+  renderFitness();
+  renderDashboard();
+};
+
+/* ============================================================
+   DASHBOARD MODULE
+   ============================================================ */
+function renderDashboard(){
+  const el = document.getElementById('page-dashboard');
+
+  // ---- Fitness stats ----
+  const workouts = App.data.workouts;
+  const workoutsThisWeek = workouts.filter(w => isInRange(w.date, 'week') && w.type !== 'Rest Day').length;
+  const workoutsThisMonth = workouts.filter(w => isInRange(w.date, 'month') && w.type !== 'Rest Day').length;
+  const workoutsThisYear = workouts.filter(w => isInRange(w.date, 'year') && w.type !== 'Rest Day').length;
+  const totalDuration = workouts.filter(w => isInRange(w.date,'month')).reduce((s,w) => s + (w.duration||0), 0);
+
+  // Rest days: days in last 7 with no workout logged
+  const last7days = [...Array(7)].map((_,i) => {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    return d.toISOString().slice(0,10);
+  });
+  const restDays = last7days.filter(d => !workouts.some(w => w.date === d && w.type !== 'Rest Day')).length;
+
+  // Workout chart: trainings per week over last 8 weeks
+  const fitnessChartPoints = [];
+  const fitnessLabels = [];
+  for (let i=7; i>=0; i--){
+    const start = new Date(); start.setDate(start.getDate() - (i*7+6));
+    const end = new Date(); end.setDate(end.getDate() - (i*7));
+    const count = workouts.filter(w => {
+      const d = new Date(w.date);
+      return d >= start && d <= end && w.type !== 'Rest Day';
+    }).length;
+    fitnessChartPoints.push({x:i, y:count});
+    fitnessLabels.push(fmtDateShort(start));
+  }
+
+  // ---- Body weight ----
+  const bodyEntries = [...App.data.bodyEntries].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const latestWeight = bodyEntries.length ? bodyEntries[bodyEntries.length-1] : null;
+  const prevWeight = bodyEntries.length > 1 ? bodyEntries[bodyEntries.length-2] : null;
+  const weightChange = (latestWeight && prevWeight) ? (latestWeight.weight - prevWeight.weight) : null;
+  const weightChartPoints = bodyEntries.slice(-30).map((e,i) => ({x:i, y:e.weight}));
+  const weightLabels = bodyEntries.slice(-30).length ? [fmtDateShort(bodyEntries.slice(-30)[0].date), fmtDateShort(bodyEntries.slice(-30)[bodyEntries.slice(-30).length-1].date)] : null;
+
+  // ---- Finance ----
+  const transactions = App.data.transactions;
+  const monthTx = transactions.filter(t => isInRange(t.date, 'month'));
+  const income = monthTx.filter(t => t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = monthTx.filter(t => t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const profit = income - expense;
+
+  // chart: last 6 months income vs expense (net)
+  const financeChartPoints = [];
+  const financeLabels = [];
+  for (let i=5; i>=0; i--){
+    const ref = new Date(); ref.setMonth(ref.getMonth()-i);
+    const m = ref.getMonth(), y = ref.getFullYear();
+    const monthTxs = transactions.filter(t => {
+      const d = new Date(t.date);
+      return d.getMonth()===m && d.getFullYear()===y;
+    });
+    const inc = monthTxs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const exp = monthTxs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    financeChartPoints.push({x:i, y: inc-exp});
+    financeLabels.push(ref.toLocaleDateString('de-DE',{month:'short'}));
+  }
+
+  // ---- Travel ----
+  const travel = App.data.travelEntries;
+  const countries = new Set(travel.map(t=>t.country)).size;
+  const cities = new Set(travel.map(t=>t.city)).size;
+  const totalTravelCost = travel.reduce((s,t)=>s+(t.actualCost||0),0);
+  const travelChartPoints = travel
+    .slice()
+    .sort((a,b)=>new Date(a.date)-new Date(b.date))
+    .slice(-10)
+    .map((t,i)=>({x:i, y:t.actualCost||0}));
+
+  el.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title font-display">Dashboard</div>
+        <div class="page-subtitle">${new Date().toLocaleDateString('de-DE',{weekday:'long', day:'numeric', month:'long'})}</div>
+      </div>
+    </div>
+
+    <!-- Fitness Widget -->
+    <div class="card" onclick="navigateTo('fitness')">
+      <div class="card-header">
+        <div class="card-title"><span class="card-icon" style="background:rgba(94,230,194,0.12);color:var(--accent)">💪</span>Fitness</div>
+        <span class="card-link">Details →</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${workoutsThisWeek}</div><div class="stat-label">Woche</div></div>
+        <div class="stat"><div class="stat-value">${workoutsThisMonth}</div><div class="stat-label">Monat</div></div>
+        <div class="stat"><div class="stat-value">${workoutsThisYear}</div><div class="stat-label">Jahr</div></div>
+        <div class="stat"><div class="stat-value">${restDays}</div><div class="stat-label">Rest Tage (7T)</div></div>
+      </div>
+      ${renderLineChart(fitnessChartPoints, {color:'#5EE6C2', labels:fitnessLabels})}
+    </div>
+
+    <!-- Gewicht Widget -->
+    <div class="card" onclick="navigateTo('body')">
+      <div class="card-header">
+        <div class="card-title"><span class="card-icon" style="background:rgba(124,156,255,0.12);color:var(--accent-2)">⚖️</span>Körper</div>
+        <span class="card-link">Details →</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${latestWeight ? fmtNum(latestWeight.weight) + ' kg' : '–'}</div><div class="stat-label">Aktuell</div></div>
+        <div class="stat"><div class="stat-value ${weightChange > 0 ? 'down' : weightChange < 0 ? 'up' : ''}">${weightChange !== null ? (weightChange > 0 ? '+' : '') + fmtNum(weightChange) + ' kg' : '–'}</div><div class="stat-label">Veränderung</div></div>
+      </div>
+      ${renderLineChart(weightChartPoints, {color:'#7C9CFF', labels: weightLabels})}
+    </div>
+
+    <!-- Finanzen Widget -->
+    <div class="card" onclick="navigateTo('finance')">
+      <div class="card-header">
+        <div class="card-title"><span class="card-icon" style="background:rgba(255,180,84,0.12);color:var(--warn)">💰</span>Finanzen</div>
+        <span class="card-link">Details →</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value up">${fmtCurrency(income)}</div><div class="stat-label">Einnahmen</div></div>
+        <div class="stat"><div class="stat-value down">${fmtCurrency(expense)}</div><div class="stat-label">Ausgaben</div></div>
+        <div class="stat"><div class="stat-value ${profit >= 0 ? 'up':'down'}">${fmtCurrency(profit)}</div><div class="stat-label">Saldo</div></div>
+      </div>
+      ${renderLineChart(financeChartPoints, {color:'#FFB454', labels:financeLabels})}
+    </div>
+
+    <!-- Reisen Widget -->
+    <div class="card" onclick="navigateTo('travel')">
+      <div class="card-header">
+        <div class="card-title"><span class="card-icon" style="background:rgba(255,107,107,0.12);color:var(--danger)">✈️</span>Reisen</div>
+        <span class="card-link">Details →</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-value">${countries}</div><div class="stat-label">Länder</div></div>
+        <div class="stat"><div class="stat-value">${cities}</div><div class="stat-label">Städte</div></div>
+        <div class="stat"><div class="stat-value">${fmtCurrency(totalTravelCost)}</div><div class="stat-label">Kosten</div></div>
+      </div>
+      ${renderLineChart(travelChartPoints, {color:'#FF6B6B'})}
+    </div>
+  `;
+}
+
+// ---------- FAB ----------
+const FAB_ACTIONS = {
+  fitness: {label:'+', action: () => openAddWorkout()},
+  body: {label:'+', action: () => openAddBodyEntry()},
+  finance: {label:'+', action: () => openAddTransaction()},
+  travel: {label:'+', action: () => openAddTravel()},
+};
+function updateFab(page){
+  const fab = document.getElementById('fab');
+  const cfg = FAB_ACTIONS[page];
+  if (cfg){
+    fab.style.display = 'flex';
+    fab.onclick = cfg.action;
+  } else {
+    fab.style.display = 'none';
+  }
+}
+
+// ---------- PWA Manifest (inline via Blob) ----------
+function setupManifest(){
+  const manifest = {
+    name: "Life Dashboard",
+    short_name: "LifeDash",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#0B0D10",
+    theme_color: "#0B0D10",
+    icons: [
+      {
+        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230B0D10'/%3E%3Ccircle cx='50' cy='50' r='28' fill='%235EE6C2'/%3E%3C/svg%3E",
+        sizes: "192x192",
+        type: "image/svg+xml"
+      }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+  document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+}
+setupManifest();
+
+// ---------- Long-press Drag to Reorder ----------
+// Attaches drag-reorder behavior to a container's direct children that have class "draggable-item"
+// onReorder(newOrderIds) is called when order changes
+function enableDragReorder(containerEl, onReorder){
+  if (!containerEl) return;
+  let dragEl = null;
+  let longPressTimer = null;
+  let startY = 0;
+  let placeholder = null;
+
+  const items = () => [...containerEl.querySelectorAll('.draggable-item')];
+
+  items().forEach(item => {
+    const handle = item.querySelector('.drag-handle') || item;
+
+    const startDrag = (clientY) => {
+      dragEl = item;
+      startY = clientY;
+      item.classList.add('dragging');
+      item.style.position = 'relative';
+      item.style.zIndex = '50';
+      placeholder = document.createElement('div');
+      placeholder.className = 'drag-placeholder';
+      placeholder.style.height = item.offsetHeight + 'px';
+      item.parentNode.insertBefore(placeholder, item.nextSibling);
+      navigator.vibrate && navigator.vibrate(10);
+    };
+
+    const onMove = (clientY) => {
+      if (!dragEl) return;
+      const deltaY = clientY - startY;
+      dragEl.style.transform = `translateY(${deltaY}px)`;
+      dragEl.style.pointerEvents = 'none';
+
+      // find element under pointer
+      const siblings = items().filter(el => el !== dragEl);
+      for (const sib of siblings){
+        const rect = sib.getBoundingClientRect();
+        const midpoint = rect.top + rect.height/2;
+        if (clientY < midpoint && sib.previousElementSibling !== placeholder){
+          sib.parentNode.insertBefore(placeholder, sib);
+          break;
+        } else if (clientY >= midpoint && sib.nextElementSibling !== placeholder){
+          sib.parentNode.insertBefore(placeholder, sib.nextSibling);
+          break;
+        }
+      }
+    };
+
+    const endDrag = () => {
+      if (!dragEl) return;
+      dragEl.style.transform = '';
+      dragEl.style.pointerEvents = '';
+      dragEl.style.position = '';
+      dragEl.style.zIndex = '';
+      dragEl.classList.remove('dragging');
+      if (placeholder){
+        placeholder.parentNode.insertBefore(dragEl, placeholder);
+        placeholder.remove();
+        placeholder = null;
+      }
+      const newOrder = items().map(el => el.dataset.id);
+      dragEl = null;
+      onReorder(newOrder);
+    };
+
+    let pointerMoveHandler, pointerUpHandler;
+
+    handle.addEventListener('touchstart', (e) => {
+      const touch = e.touches[0];
+      longPressTimer = setTimeout(() => {
+        startDrag(touch.clientY);
+        pointerMoveHandler = (e2) => { onMove(e2.touches[0].clientY); e2.preventDefault(); };
+        pointerUpHandler = () => {
+          endDrag();
+          document.removeEventListener('touchmove', pointerMoveHandler);
+          document.removeEventListener('touchend', pointerUpHandler);
+        };
+        document.addEventListener('touchmove', pointerMoveHandler, {passive:false});
+        document.addEventListener('touchend', pointerUpHandler);
+      }, 450);
+    }, {passive:true});
+
+    handle.addEventListener('touchmove', () => {
+      if (longPressTimer && !dragEl){ clearTimeout(longPressTimer); longPressTimer = null; }
+    }, {passive:true});
+
+    handle.addEventListener('touchend', () => {
+      if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; }
+    }, {passive:true});
+
+    // Mouse support (desktop testing)
+    handle.addEventListener('mousedown', (e) => {
+      longPressTimer = setTimeout(() => {
+        startDrag(e.clientY);
+        const mm = (e2) => onMove(e2.clientY);
+        const mu = () => {
+          endDrag();
+          document.removeEventListener('mousemove', mm);
+          document.removeEventListener('mouseup', mu);
+        };
+        document.addEventListener('mousemove', mm);
+        document.addEventListener('mouseup', mu);
+      }, 450);
+    });
+    handle.addEventListener('mouseup', () => { if (longPressTimer){ clearTimeout(longPressTimer); longPressTimer=null; } });
+    handle.addEventListener('mouseleave', () => { if (longPressTimer && !dragEl){ clearTimeout(longPressTimer); longPressTimer=null; } });
+  });
+}
+
+// ---------- App Init ----------
+async function initApp(){
+  await openDB();
+  await loadAllData();
+  renderPage('dashboard');
+  updateFab('dashboard');
+  registerServiceWorker();
+}
+
+function registerServiceWorker(){
+  if ('serviceWorker' in navigator){
+    const swCode = `
+      const CACHE = 'life-dashboard-v1';
+      self.addEventListener('install', e => {
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+      });
+      self.addEventListener('fetch', e => {
+        e.respondWith(
+          caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./')))
+        );
+      });
+    `;
+    const blob = new Blob([swCode], {type:'application/javascript'});
+    const swUrl = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(swUrl).catch(()=>{});
+  }
+}
+
+initApp();
+</script>
+
+<!-- Module scripts will be appended below -->
+</body>
+</html>
